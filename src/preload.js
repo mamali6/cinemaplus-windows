@@ -95,6 +95,8 @@ contextBridge.exposeInMainWorld('AndroidBridge', {
       filename: filename || '',
       title: title || '',
     }),
+  getDownloadsList: () => ipcRenderer.invoke('cp-get-downloads').catch(() => []),
+  deleteLocalDownload: (id) => ipcRenderer.send('cp-delete-download', String(id || '')),
   shareMovie: (title, text) => {
     try {
       clipboard.writeText(`${title}\n${text}`);

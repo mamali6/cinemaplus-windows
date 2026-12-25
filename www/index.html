@@ -344,7 +344,7 @@
             </div>
             <div>
               <div class="app-title-large">سینما پلاس پرو</div>
-              <div class="app-ver-tag">نسخه ۲.۱۸.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
+              <div class="app-ver-tag">نسخه ۲.۱۹.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
             </div>
           </div>
           <div class="settings-desc">
@@ -494,6 +494,29 @@
           </div>
         </div>
 
+        <!-- Offline Downloads & Watch Party Quick Access -->
+        <div class="settings-group-title">تماشای آفلاین و تماشای دسته‌جمعی</div>
+        <div class="settings-card settings-card--list">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">مدیریت دانلودها و تماشای آفلاین</div>
+              <div class="settings-sub">مشاهده درصد پیشرفت و پخش فایل‌های دانلودشده بدون اینترنت</div>
+            </div>
+            <button type="button" class="settings-btn primary-gold" onclick="openDownloadsModal()">دانلودها</button>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="cloud-sync-box" style="padding-top:4px;">
+            <div>
+              <div class="settings-label">ورود به اتاق تماشای دسته‌جمعی (Watch Party)</div>
+              <div class="settings-sub">کد اتاق دوستتان را وارد کنید تا فیلم را هم‌زمان با چت زنده ببینید</div>
+            </div>
+            <div class="sync-input-row">
+              <input type="text" id="joinPartyInput" class="sync-code-input" maxlength="10" placeholder="کد اتاق (مثلاً K8M4Q2)" dir="ltr" autocomplete="off">
+              <button type="button" class="settings-btn primary-gold" onclick="joinWatchParty()">ورود به اتاق</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Cloud Sync (Android <-> Windows via panel.netvds.ir KV) -->
         <div class="settings-group-title">همگام‌سازی ابری (گوشی ⇄ ویندوز)</div>
         <div class="settings-card settings-card--list">
@@ -592,6 +615,7 @@
           <div class="details-title" id="detTitle">نام اثر</div>
           <div class="details-en-title" id="detEnTitle">English Title</div>
           <div class="details-badges" id="detBadgesBox"></div>
+          <div class="det-meta-chips" id="detMetaChips" style="display:none;"></div>
         </div>
       </div>
 
@@ -628,6 +652,22 @@
         <button class="action-btn" onclick="shareCurrent()">
           <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           <span>اشتراک‌گذاری</span>
+        </button>
+      </div>
+
+      <!-- Smart Extras Row: Trailer + Watch Party + Smart TV Cast -->
+      <div class="details-extras-row">
+        <button type="button" class="extra-pill-btn" onclick="openTrailerForCurrent()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
+          <span>پخش تریلر</span>
+        </button>
+        <button type="button" class="extra-pill-btn" onclick="startWatchPartyFromCurrent()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>تماشای دسته‌جمعی</span>
+        </button>
+        <button type="button" class="extra-pill-btn" onclick="castCurrentToTv()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+          <span>پخش روی تلویزیون</span>
         </button>
       </div>
 
@@ -749,6 +789,22 @@
       </div>
     </div>
 
+    <!-- Watch Party Live Sync Pill + Mini Chat -->
+    <div class="wp-bar" id="watchPartyBar" style="display:none;">
+      <span class="wp-dot"></span>
+      <span class="wp-code" id="wpCodeLabel">اتاق: ------</span>
+      <button type="button" class="wp-btn" onclick="copyWatchPartyCode()">کپی کد</button>
+      <button type="button" class="wp-btn" onclick="toggleWatchPartyChat()">چت زنده</button>
+      <button type="button" class="wp-btn danger" onclick="leaveWatchParty()">خروج</button>
+    </div>
+    <div class="wp-chat-drawer" id="watchPartyChatDrawer" style="display:none;">
+      <div class="wp-chat-msgs" id="wpChatMessages"></div>
+      <div class="wp-chat-input-row">
+        <input type="text" id="wpChatInput" class="wp-chat-input" maxlength="200" placeholder="پیام شما..." onkeydown="if(event.key==='Enter') sendWatchPartyChat()">
+        <button type="button" class="wp-send-btn" onclick="sendWatchPartyChat()">ارسال</button>
+      </div>
+    </div>
+
     <!-- Auto-Next Episode 5-Second Countdown Overlay -->
     <div class="auto-next-overlay" id="autoNextOverlay" style="display:none;">
       <div class="auto-next-card">
@@ -831,6 +887,9 @@
         </button>
         <button class="p-btn p-btn--circle" id="btnPlayerPip" onclick="togglePictureInPicture()" title="تصویر در تصویر (PiP)">
           <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="12" y="11" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="p-btn p-btn--circle" id="btnPlayerTvCast" onclick="castActiveVideoToTv()" title="پخش روی تلویزیون (QR)">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
         </button>
         <button class="p-btn p-btn--pill p-btn--vlc" onclick="playCurrentInVlc()" title="انتقال به VLC">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
@@ -982,6 +1041,41 @@
     </div>
     <div class="sub-sheet-body" id="audioTrackList">
       <div style="text-align:center; color:var(--text-sub); padding:16px;">در حال بررسی زبان‌ها و کیفیت‌های صوتی...</div>
+    </div>
+  </div>
+
+  <!-- Offline Downloads Library Modal -->
+  <div class="sub-sheet" id="downloadsModal">
+    <div class="sub-sheet-header">
+      <div class="sub-sheet-title"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> دانلودها و تماشای آفلاین</div>
+      <button class="sub-close-btn" onclick="closeDownloadsModal()" aria-label="بستن">
+        <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sub-sheet-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:11.5px; color:var(--text-muted);">فایل‌های دانلودشده بدون نیاز به اینترنت پخش می‌شوند</span>
+        <button type="button" class="sync-btn" onclick="refreshDownloadsList()">تازه‌سازی</button>
+      </div>
+      <div class="downloads-list" id="downloadsListContainer">
+        <div style="text-align:center; color:var(--text-sub); padding:18px;">در حال بررسی دانلودها...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart TV Cast QR Modal -->
+  <div class="panel-modal-overlay" id="tvCastModal" style="display:none;" onclick="if(event.target===this) closeTvCastModal()">
+    <div class="panel-modal-card tv-cast-box">
+      <div class="panel-modal-title">پخش روی تلویزیون هوشمند</div>
+      <div class="panel-modal-body" id="tvCastDesc">کد QR زیر را با گوشی/تلویزیون اسکن کنید یا آدرس کوتاه را در مرورگر تلویزیون باز کنید:</div>
+      <div class="tv-qr-wrap">
+        <img id="tvCastQrImg" class="tv-qr-img" alt="QR Code" />
+      </div>
+      <div class="tv-url-pill" id="tvCastUrlText" dir="ltr">panel.netvds.ir/tv/-----</div>
+      <div class="confirm-actions" style="margin-top:14px;">
+        <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeTvCastModal()">بستن</button>
+        <button type="button" class="confirm-btn confirm-btn--ok" onclick="copyTvCastUrl()">کپی لینک TV</button>
+      </div>
     </div>
   </div>
 

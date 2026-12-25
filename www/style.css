@@ -4274,3 +4274,327 @@ html[data-reduced-motion="true"] .movie-card {
   background: rgba(245, 179, 1, 0.16);
   border-color: rgba(217, 142, 4, 0.45);
 }
+
+/* ============================================================
+   v2.19.0: OFFLINE DOWNLOADS, WATCH PARTY, TV CAST, TRAILER & SIMILAR
+   ============================================================ */
+.details-extras-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 14px 0;
+}
+
+.extra-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #E2E8F0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s var(--f-ease-out), border-color 0.2s;
+}
+
+.extra-pill-btn .icon-svg {
+  width: 15px;
+  height: 15px;
+  color: #FFD34D;
+  flex-shrink: 0;
+}
+
+.extra-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.det-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.meta-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #CBD5E1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.similar-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 10px 2px;
+  scrollbar-width: none;
+}
+
+.similar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.similar-card {
+  width: 112px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.similar-poster {
+  width: 112px;
+  height: 162px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #0D1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: block;
+}
+
+.similar-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.similar-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Offline Downloads Modal */
+.downloads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.dl-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dl-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.dl-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.dl-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F5B301, #FFD34D);
+  border-radius: 999px;
+}
+
+.dl-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Smart TV Cast QR Modal */
+.tv-cast-box {
+  text-align: center;
+}
+
+.tv-qr-wrap {
+  display: inline-flex;
+  padding: 12px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  margin: 10px auto;
+}
+
+.tv-qr-img {
+  width: 190px;
+  height: 190px;
+  display: block;
+}
+
+.tv-url-pill {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(245, 179, 1, 0.14);
+  border: 1px solid rgba(245, 179, 1, 0.45);
+  color: #FFD34D;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+/* Watch Party Live Overlay */
+.wp-bar {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 28, 0.9);
+  border: 1px solid rgba(245, 179, 1, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.wp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34D399;
+  box-shadow: 0 0 8px #34D399;
+}
+
+.wp-code {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFD34D;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.wp-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wp-btn.danger {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.2);
+  color: #FCA5A5;
+}
+
+.wp-chat-drawer {
+  position: absolute;
+  bottom: 92px;
+  right: 18px;
+  width: min(300px, 84vw);
+  max-height: 240px;
+  z-index: 25;
+  background: rgba(10, 14, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wp-chat-msgs {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 165px;
+}
+
+.wp-msg {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #E2E8F0;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 5px 8px;
+  border-radius: 9px;
+}
+
+.wp-msg strong {
+  color: #FFD34D;
+  margin-inline-end: 5px;
+}
+
+.wp-chat-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.wp-chat-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #FFFFFF;
+  padding: 6px 10px;
+  font-size: 12px;
+  outline: none;
+}
+
+.wp-send-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #F5B301, #FFD34D);
+  color: #1A1300;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:root[data-theme="light"] .extra-pill-btn {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0F172A;
+}
+
+:root[data-theme="light"] .meta-chip {
+  background: #E2E8F0;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #1E293B;
+}
+
+:root[data-theme="light"] .similar-title {
+  color: #0F172A;
+}
+
+:root[data-theme="light"] .tv-url-pill {
+  color: #B45309;
+}

@@ -2056,6 +2056,24 @@ async function openDetails(id, source, type) {
       <span class="badge badge-primary">${sourceLabel}</span>
     `;
 
+    // Rich metadata chips (genres / runtime / country if available) + Similar movies shelf
+    const metaBox = document.getElementById('detMetaChips');
+    if (metaBox) {
+      const chips = [];
+      if (detail.runtime) chips.push(`⏱ ${detail.runtime}`);
+      if (detail.country) chips.push(`🌍 ${detail.country}`);
+      if (Array.isArray(detail.genres) && detail.genres.length) {
+        detail.genres.slice(0, 4).forEach(g => chips.push(String(g)));
+      }
+      if (chips.length) {
+        metaBox.innerHTML = chips.map(c => `<span class="meta-chip">${escapeHtmlAttr(c)}</span>`).join('');
+        metaBox.style.display = 'flex';
+      } else {
+        metaBox.style.display = 'none';
+      }
+    }
+    renderSimilarItems(detail);
+
     syncWatchlistButtons(detail.id);
 
     if (isSeries) {
@@ -2461,8 +2479,8 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
     return;
   }
 
-  // 🚀 Open Native ExoPlayer (High performance, 5.1/6CH Stereo Downmix, Gesture controls, Embedded & External Subs)
-  if (window.AndroidBridge && (typeof window.AndroidBridge.playNativeWithResume === 'function' || typeof window.AndroidBridge.playNative === 'function')) {
+  // 🚀 Open Native ExoPlayer (unless in Watch Party mode, which uses the synced HTML5 room overlay)
+  if (!activeWatchParty && window.AndroidBridge && (typeof window.AndroidBridge.playNativeWithResume === 'function' || typeof window.AndroidBridge.playNative === 'function')) {
     const fullTitle = activePlaybackMeta.subTitle ? `${activePlaybackMeta.title} (${activePlaybackMeta.subTitle})` : activePlaybackMeta.title;
     const hasNext = !!(selectedEpisode && selectedEpisode.url === url && getNextEpisodeInfo());
     if (typeof window.AndroidBridge.playNativeWithOptions === 'function') {
@@ -2591,14 +2609,18 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
     if (btn) btn.innerHTML = ICON_PAUSE_SVG;
     if (window.AndroidBridge?.setKeepScreenOn) window.AndroidBridge.setKeepScreenOn(true);
     scheduleAudioCheck();
+    if (activeWatchParty && !wpApplyingRemote) pushWatchPartyState(true, getEffectiveCurrentTime());
   };
   video.onpause = () => {
     const btn = document.getElementById('playerCenterPlayBtn');
     if (btn) btn.innerHTML = ICON_PLAY_SVG;
     if (window.AndroidBridge?.setKeepScreenOn) window.AndroidBridge.setKeepScreenOn(false);
-    if (video.currentTime > 3 && Number.isFinite(video.duration) && video.duration > 0) {
-      saveProgress(video.currentTime, video.duration, activePlaybackMeta);
+    const curPos = getEffectiveCurrentTime();
+    const curDur = getEffectiveDuration();
+    if (curPos > 3 && curDur > 0) {
+      saveProgress(curPos, curDur, activePlaybackMeta);
     }
+    if (activeWatchParty && !wpApplyingRemote) pushWatchPartyState(false, curPos);
   };
   video.onended = () => {
     setBuffering(false);
@@ -3063,6 +3085,7 @@ function closePlayer() {
   clearTimeout(window._playerAudioCheckTimer);
   cancelAutoNextCountdown();
   clearSleepTimer();
+  leaveWatchParty(true);
   const modal = document.getElementById('playerModal');
   const video = document.getElementById('mainVideoPlayer');
   const errOverlay = document.getElementById('playerErrorOverlay');
@@ -3128,11 +3151,14 @@ function handleSliderInput(val) {
 }
 
 function handleSliderChange(val) {
+  const dur = getEffectiveDuration() || 1;
+  const pct = parseFloat(val) || 0;
+  const target = (pct / 100) * dur;
   if (remuxState) {
-    const dur = getEffectiveDuration() || 1;
-    const pct = parseFloat(val) || 0;
-    const target = (pct / 100) * dur;
     switchToAudioRemux(remuxState.origUrl, target, remuxState.origDuration, remuxState.audioIdx || 0);
+  }
+  if (activeWatchParty && !wpApplyingRemote) {
+    pushWatchPartyState(!video.paused, target);
   }
   resetControlsTimeout();
 }
@@ -4295,10 +4321,353 @@ function cloudSyncDisconnect() {
 }
 
 // ----------------------------------------------------
+// v2.19.0 — OFFLINE DOWNLOADS, WATCH PARTY, TV CAST, TRAILER & SIMILAR
+// ----------------------------------------------------
+function renderSimilarItems(detail) {
+  const sec = document.getElementById('similarSection');
+  const scroller = document.getElementById('similarScroll');
+  if (!sec || !scroller) return;
+  const pool = (Array.isArray(currentItems) ? currentItems : [])
+    .filter(it => it && String(it.id) !== String(detail.id) && it.poster_url)
+    .slice(0, 12);
+  if (!pool.length) {
+    sec.style.display = 'none';
+    return;
+  }
+  scroller.innerHTML = pool.map(it => `
+    <div class="similar-card" onclick="openDetails('${escapeHtmlAttr(it.id)}', '${escapeHtmlAttr(it.source)}', '${escapeHtmlAttr(it.type)}')">
+      <img class="similar-poster" src="${escapeHtmlAttr(it.poster_url)}" alt="${escapeHtmlAttr(it.title)}" loading="lazy" decoding="async" onerror="handleImageFallback(this, '${escapeHtmlAttr(it.source)}')" />
+      <div class="similar-title">${escapeHtmlAttr(it.title)}</div>
+      <div class="similar-meta">${it.imdb_rating && it.imdb_rating !== 'HD' ? '★ ' + it.imdb_rating : ''} ${it.year || ''}</div>
+    </div>
+  `).join('');
+  sec.style.display = 'block';
+}
+
+function openTrailerForCurrent() {
+  if (!currentDetailItem) return;
+  const title = (currentDetailItem.en_title || currentDetailItem.title || '').replace(/\(.*?\)/g, '').trim();
+  const year = currentDetailItem.year || '';
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${year} official trailer`)}`;
+  window.open(url, '_blank');
+}
+
+function getBestPlayableForCurrent() {
+  if (selectedEpisode && selectedEpisode.url) {
+    return {
+      url: selectedEpisode.url,
+      title: `${currentDetailItem?.title || 'سینما پلاس'} - قسمت ${selectedEpisode.number}`,
+      subtitleUrl: selectedEpisode.subtitle_url || '',
+      poster: currentDetailItem?.poster || ''
+    };
+  }
+  const qualities = currentDetailItem?.qualities || [];
+  if (qualities.length) {
+    const preferred = qualities.find(q => !String(q.quality || '').toUpperCase().includes('6CH')) || qualities[0];
+    return {
+      url: preferred.url,
+      title: currentDetailItem?.title || 'سینما پلاس',
+      subtitleUrl: preferred.subtitle_url || '',
+      poster: currentDetailItem?.poster || ''
+    };
+  }
+  return null;
+}
+
+// Smart TV Cast QR
+let currentTvCastUrl = '';
+
+async function castUrlToTv(payload) {
+  if (!payload || !payload.url) {
+    if (window.Farsify) Farsify.toast('ابتدا یک فیلم یا قسمت دارای لینک را انتخاب کنید', '', 'warning');
+    return;
+  }
+  if (window.Farsify) Farsify.toast('در حال ساخت لینک پخش روی تلویزیون...', '', 'info', 1600);
+  const res = await syncPostJson('/api/cast/create', payload);
+  if (!res || !res.ok || !res.tvUrl) {
+    if (window.Farsify) Farsify.toast('خطا در ساخت لینک تلویزیون', '', 'error');
+    return;
+  }
+  currentTvCastUrl = res.tvUrl;
+  const shortText = res.tvUrl.replace(/^https?:\/\//, '');
+  const modal = document.getElementById('tvCastModal');
+  const qr = document.getElementById('tvCastQrImg');
+  const txt = document.getElementById('tvCastUrlText');
+  if (qr) qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(res.tvUrl)}`;
+  if (txt) txt.textContent = shortText;
+  if (modal) modal.style.display = 'flex';
+}
+
+function castCurrentToTv() {
+  castUrlToTv(getBestPlayableForCurrent());
+}
+
+function castActiveVideoToTv() {
+  const url = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || '';
+  castUrlToTv({
+    url,
+    title: activePlaybackMeta?.title || document.getElementById('playerTitle')?.textContent || 'سینما پلاس',
+    subtitleUrl: activePlaybackMeta?.subtitleUrl || '',
+    poster: activePlaybackMeta?.poster || ''
+  });
+}
+
+function closeTvCastModal() {
+  const modal = document.getElementById('tvCastModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function copyTvCastUrl() {
+  if (!currentTvCastUrl) return;
+  if (window.AndroidBridge?.copyToClipboard) window.AndroidBridge.copyToClipboard(currentTvCastUrl);
+  else navigator.clipboard?.writeText(currentTvCastUrl).catch(() => {});
+  if (window.Farsify) Farsify.toast('لینک پخش تلویزیون کپی شد', currentTvCastUrl, 'success', 2200);
+}
+
+// Watch Party (Synchronized Playback + Live Chat)
+let activeWatchParty = null; // { code, isHost, lastMsgCount }
+let wpPollTimer = null;
+let wpApplyingRemote = false;
+
+async function startWatchPartyFromCurrent() {
+  const media = getBestPlayableForCurrent();
+  if (!media || !media.url) {
+    if (window.Farsify) Farsify.toast('ابتدا یک فیلم یا قسمت دارای لینک را انتخاب کنید', '', 'warning');
+    return;
+  }
+  if (window.Farsify) Farsify.toast('در حال ساخت اتاق تماشای دسته‌جمعی...', '', 'info', 1600);
+  const res = await syncPostJson('/api/party/create', {
+    ...media,
+    hostId: getInstallId(),
+    position: 0
+  });
+  if (!res || !res.ok || !res.code) {
+    if (window.Farsify) Farsify.toast('خطا در ساخت اتاق تماشا', '', 'error');
+    return;
+  }
+  enterWatchPartyRoom(res.code, res.room, true);
+  copyWatchPartyCode();
+}
+
+async function joinWatchParty() {
+  const input = document.getElementById('joinPartyInput');
+  const code = (input?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 6) {
+    if (window.Farsify) Farsify.toast('کد ۶ رقمی اتاق را وارد کنید', '', 'warning');
+    return;
+  }
+  const res = await panelJson(`/api/party/${encodeURIComponent(code)}`);
+  if (!res || !res.ok || !res.room) {
+    if (window.Farsify) Farsify.toast('اتاق تماشا یافت نشد یا منقضی شده', '', 'error');
+    return;
+  }
+  if (input) input.value = '';
+  enterWatchPartyRoom(code, res.room, false);
+}
+
+function enterWatchPartyRoom(code, room, isHost) {
+  leaveWatchParty(true);
+  activeWatchParty = { code, isHost, lastMsgCount: 0 };
+  const bar = document.getElementById('watchPartyBar');
+  const lbl = document.getElementById('wpCodeLabel');
+  if (bar) bar.style.display = 'flex';
+  if (lbl) lbl.textContent = `اتاق: ${code}`;
+  renderWatchPartyMessages(room.messages || []);
+
+  playVideo(room.url, room.title, room.position || 0, `تماشای دسته‌جمعی • ${code}`, room.subtitleUrl || '', false, {
+    id: `party_${code}`,
+    title: room.title,
+    source: 'party',
+    type: 'movie',
+    poster: room.poster || '',
+    url: room.url,
+    subtitleUrl: room.subtitleUrl || ''
+  });
+
+  wpPollTimer = setInterval(pollWatchParty, 2500);
+  if (window.Farsify) {
+    Farsify.toast(isHost ? `اتاق ${code} ساخته شد` : `وارد اتاق ${code} شدید`, 'پخش و چت زنده همگام است', 'success', 2800);
+  }
+}
+
+async function pollWatchParty() {
+  if (!activeWatchParty) return;
+  const res = await panelJson(`/api/party/${encodeURIComponent(activeWatchParty.code)}`);
+  if (!res || !res.ok || !res.room) return;
+  const room = res.room;
+  renderWatchPartyMessages(room.messages || []);
+
+  const v = document.getElementById('mainVideoPlayer');
+  if (!v || !document.getElementById('playerModal').classList.contains('active')) return;
+  const elapsed = room.playing ? Math.max(0, (Date.now() - (room.updatedAt || Date.now())) / 1000) : 0;
+  const targetPos = (Number(room.position) || 0) + elapsed;
+  const curPos = getEffectiveCurrentTime();
+
+  wpApplyingRemote = true;
+  try {
+    if (Math.abs(curPos - targetPos) > 3.0 && !remuxState && Number.isFinite(targetPos)) {
+      v.currentTime = targetPos;
+    }
+    if (room.playing && v.paused) {
+      v.play().catch(() => {});
+    } else if (!room.playing && !v.paused) {
+      v.pause();
+    }
+  } finally {
+    setTimeout(() => { wpApplyingRemote = false; }, 350);
+  }
+}
+
+function pushWatchPartyState(playing, position) {
+  if (!activeWatchParty) return;
+  syncPostJson(`/api/party/${encodeURIComponent(activeWatchParty.code)}`, {
+    action: 'state',
+    playing: !!playing,
+    position: Math.max(0, Number(position) || 0)
+  }).catch(() => {});
+}
+
+function toggleWatchPartyChat() {
+  const drawer = document.getElementById('watchPartyChatDrawer');
+  if (!drawer) return;
+  drawer.style.display = drawer.style.display === 'none' ? 'flex' : 'none';
+}
+
+function renderWatchPartyMessages(msgs) {
+  const box = document.getElementById('wpChatMessages');
+  if (!box) return;
+  if (!Array.isArray(msgs) || !msgs.length) {
+    box.innerHTML = '<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px;">پیامی ارسال نشده است</div>';
+    return;
+  }
+  box.innerHTML = msgs.map(m => `<div class="wp-msg"><strong>${escapeHtmlAttr(m.sender)}:</strong>${escapeHtmlAttr(m.text)}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendWatchPartyChat() {
+  if (!activeWatchParty) return;
+  const input = document.getElementById('wpChatInput');
+  const text = (input?.value || '').trim();
+  if (!text) return;
+  input.value = '';
+  const sender = activeWatchParty.isHost ? 'میزبان' : 'مهمان';
+  const res = await syncPostJson(`/api/party/${encodeURIComponent(activeWatchParty.code)}`, {
+    action: 'chat',
+    sender,
+    text
+  });
+  if (res && res.ok && res.room) {
+    renderWatchPartyMessages(res.room.messages || []);
+  }
+}
+
+function copyWatchPartyCode() {
+  if (!activeWatchParty?.code) return;
+  const c = activeWatchParty.code;
+  if (window.AndroidBridge?.copyToClipboard) window.AndroidBridge.copyToClipboard(c);
+  else navigator.clipboard?.writeText(c).catch(() => {});
+  if (window.Farsify) Farsify.toast(`کد اتاق ${c} کپی شد`, 'برای دوستانتان بفرستید', 'success', 2000);
+}
+
+function leaveWatchParty(silent = false) {
+  if (wpPollTimer) {
+    clearInterval(wpPollTimer);
+    wpPollTimer = null;
+  }
+  activeWatchParty = null;
+  const bar = document.getElementById('watchPartyBar');
+  const drawer = document.getElementById('watchPartyChatDrawer');
+  if (bar) bar.style.display = 'none';
+  if (drawer) drawer.style.display = 'none';
+  if (!silent && window.Farsify) Farsify.toast('از اتاق تماشا خارج شدید', '', 'info', 1600);
+}
+
+// Offline Downloads Library UI
+let dlRefreshTimer = null;
+
+function openDownloadsModal() {
+  const modal = document.getElementById('downloadsModal');
+  if (!modal) return;
+  modal.classList.add('active');
+  refreshDownloadsList();
+  clearInterval(dlRefreshTimer);
+  dlRefreshTimer = setInterval(refreshDownloadsList, 2500);
+}
+
+function closeDownloadsModal() {
+  clearInterval(dlRefreshTimer);
+  dlRefreshTimer = null;
+  const modal = document.getElementById('downloadsModal');
+  if (modal) modal.classList.remove('active');
+}
+
+function fmtBytes(b) {
+  const n = Number(b) || 0;
+  if (n <= 0) return '۰ MB';
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+  return (n / 1048576).toFixed(1) + ' MB';
+}
+
+async function refreshDownloadsList() {
+  const container = document.getElementById('downloadsListContainer');
+  if (!container) return;
+  let items = [];
+  try {
+    if (typeof window.AndroidBridge?.getDownloadsList === 'function') {
+      const raw = await window.AndroidBridge.getDownloadsList();
+      items = typeof raw === 'string' ? JSON.parse(raw || '[]') : (Array.isArray(raw) ? raw : []);
+    }
+  } catch (e) { items = []; }
+
+  if (!items.length) {
+    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:22px;">هنوز فایلی دانلود نشده است.<br><span style="font-size:11px;">روی دکمه «دانلود مستقیم» هر فیلم یا قسمت بزنید تا اینجا نمایش داده شود.</span></div>';
+    return;
+  }
+
+  container.innerHTML = items.map(it => {
+    const pct = it.totalBytes > 0 ? Math.min(100, Math.round((it.downloadedBytes / it.totalBytes) * 100)) : (it.status === 'completed' ? 100 : 0);
+    const statusLabel = it.status === 'completed' ? 'آماده پخش آفلاین'
+      : (it.status === 'failed' ? 'ناموفق' : `در حال دانلود (${window.Farsify ? Farsify.toFaDigits(pct) : pct}٪)`);
+    const canPlay = it.status === 'completed' && it.localPath;
+    return `
+      <div class="dl-item">
+        <div class="dl-top">
+          <div style="min-width:0; flex:1;">
+            <div class="dl-title">${escapeHtmlAttr(it.title || it.filename || 'ویدیو')}</div>
+            <div class="dl-meta">${statusLabel} • ${fmtBytes(it.downloadedBytes)}${it.totalBytes > 0 ? ' / ' + fmtBytes(it.totalBytes) : ''}</div>
+          </div>
+        </div>
+        <div class="dl-progress-track"><div class="dl-progress-fill" style="width:${pct}%"></div></div>
+        <div class="dl-actions">
+          ${canPlay ? `<button type="button" class="settings-btn primary-gold" style="flex:1;" onclick="playOfflineDownload('${escapeHtmlAttr(it.localPath)}', '${escapeHtmlAttr(it.title || 'ویدیو آفلاین')}')">پخش آفلاین</button>` : ''}
+          <button type="button" class="settings-btn danger" onclick="deleteOfflineDownload('${escapeHtmlAttr(String(it.id))}')">حذف</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function playOfflineDownload(localPath, title) {
+  closeDownloadsModal();
+  if (typeof window.AndroidBridge?.playLocalFile === 'function') {
+    window.AndroidBridge.playLocalFile(localPath, title);
+    return;
+  }
+  playVideo(localPath, title, 0, 'پخش آفلاین', '', false);
+}
+
+function deleteOfflineDownload(id) {
+  if (typeof window.AndroidBridge?.deleteLocalDownload === 'function') {
+    window.AndroidBridge.deleteLocalDownload(String(id));
+  }
+  setTimeout(refreshDownloadsList, 200);
+}
+
+// ----------------------------------------------------
 // ADMIN PANEL INTEGRATION (panel.netvds.ir)
 // ----------------------------------------------------
 const PANEL_BASES = ['https://panel.netvds.ir', 'https://cinemaplus-panel.dffdsasdasdas.workers.dev'];
-const APP_VERSION_CODE = 32;
+const APP_VERSION_CODE = 33;
 let panelCfg = null;
 let panelModalState = null;
 

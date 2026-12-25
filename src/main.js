@@ -19,6 +19,32 @@ const fs = require('fs');
 let mainWindow = null;
 let keepAwakeId = null;
 const pendingDownloadNames = new Map();
+const downloadsStore = [];
+let downloadsStoreLoaded = false;
+
+function getDownloadsStoreFile() {
+  return path.join(app.getPath('userData'), 'downloads.json');
+}
+
+function loadDownloadsStore() {
+  if (downloadsStoreLoaded) return;
+  downloadsStoreLoaded = true;
+  try {
+    const p = getDownloadsStoreFile();
+    if (fs.existsSync(p)) {
+      const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (Array.isArray(parsed)) {
+        downloadsStore.splice(0, downloadsStore.length, ...parsed.slice(0, 60));
+      }
+    }
+  } catch (_) {}
+}
+
+function saveDownloadsStore() {
+  try {
+    fs.writeFileSync(getDownloadsStoreFile(), JSON.stringify(downloadsStore.slice(0, 60), null, 2), 'utf8');
+  } catch (_) {}
+}
 let remuxServer = null;
 let remuxPort = 0;
 let activeRemuxProc = null;
@@ -149,7 +175,10 @@ function ensureRemuxServer() {
       const targetUrl = String(parsed.searchParams.get('u') || '').trim();
       const seekSec = Math.max(0, parseFloat(parsed.searchParams.get('t') || '0') || 0);
       const audioIdx = Math.max(0, Math.min(15, parseInt(parsed.searchParams.get('a') || '0', 10) || 0));
-      if (!/^https?:\/\//i.test(targetUrl)) {
+      const isHttp = /^https?:\/\//i.test(targetUrl);
+      const isLocalFile = !isHttp && targetUrl.startsWith('file://');
+      const inputArg = isLocalFile ? decodeURIComponent(targetUrl.replace(/^file:\/\/\//i, '')) : targetUrl;
+      if (!isHttp && !(isLocalFile && fs.existsSync(inputArg))) {
         res.writeHead(400);
         res.end('invalid url');
         return;
@@ -157,19 +186,20 @@ function ensureRemuxServer() {
 
       stopActiveRemux();
 
-      const args = [
-        '-hide_banner',
-        '-loglevel', 'error',
-        '-user_agent', 'Mozilla/5.0 (Linux; Android 14) CinemaPlus/2.18',
-        '-reconnect', '1',
-        '-reconnect_streamed', '1',
-        '-reconnect_delay_max', '5',
-      ];
+      const args = ['-hide_banner', '-loglevel', 'error'];
+      if (isHttp) {
+        args.push(
+          '-user_agent', 'Mozilla/5.0 (Linux; Android 14) CinemaPlus/2.19',
+          '-reconnect', '1',
+          '-reconnect_streamed', '1',
+          '-reconnect_delay_max', '5'
+        );
+      }
       if (seekSec > 0) {
         args.push('-ss', String(seekSec));
       }
       args.push(
-        '-i', targetUrl,
+        '-i', inputArg,
         '-map', '0:v:0',
         '-map', `0:a:${audioIdx}?`,
         '-c:v', 'copy',
@@ -507,10 +537,41 @@ function createWindow() {
     item.setSavePath(savePath);
     sendToast('دانلود آغاز شد', path.basename(savePath), 'info');
 
+    loadDownloadsStore();
+    const dlEntry = {
+      id: 'dl-' + Date.now().toString(36),
+      title: path.basename(savePath),
+      filename: path.basename(savePath),
+      status: 'running',
+      downloadedBytes: 0,
+      totalBytes: item.getTotalBytes() || 0,
+      localPath: 'file:///' + savePath.replace(/\\/g, '/'),
+      savePath,
+      createdAt: Date.now(),
+    };
+    downloadsStore.unshift(dlEntry);
+    saveDownloadsStore();
+
+    item.on('updated', () => {
+      dlEntry.downloadedBytes = item.getReceivedBytes() || 0;
+      dlEntry.totalBytes = item.getTotalBytes() || dlEntry.totalBytes;
+      dlEntry.status = 'running';
+    });
+
     item.once('done', (_e, state) => {
-      if (state === 'completed') sendToast('دانلود با موفقیت کامل شد', path.basename(savePath), 'success');
-      else if (state === 'cancelled') sendToast('دانلود لغو شد', '', 'warning');
-      else sendToast('دانلود ناموفق بود', 'اتصال اینترنت را بررسی کنید', 'error');
+      dlEntry.downloadedBytes = item.getReceivedBytes() || dlEntry.downloadedBytes;
+      dlEntry.totalBytes = item.getTotalBytes() || dlEntry.totalBytes;
+      if (state === 'completed') {
+        dlEntry.status = 'completed';
+        sendToast('دانلود با موفقیت کامل شد', path.basename(savePath), 'success');
+      } else if (state === 'cancelled') {
+        dlEntry.status = 'failed';
+        sendToast('دانلود لغو شد', '', 'warning');
+      } else {
+        dlEntry.status = 'failed';
+        sendToast('دانلود ناموفق بود', 'اتصال اینترنت را بررسی کنید', 'error');
+      }
+      saveDownloadsStore();
     });
   });
 }
@@ -604,6 +665,31 @@ ipcMain.on('cp-toggle-fullscreen', () => {
 ipcMain.on('cp-exit-fullscreen', () => {
   if (!mainWindow) return;
   if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+});
+
+ipcMain.handle('cp-get-downloads', () => {
+  loadDownloadsStore();
+  return downloadsStore.map((d) => ({
+    id: d.id,
+    title: d.title,
+    filename: d.filename,
+    status: d.status === 'completed' && d.savePath && !fs.existsSync(d.savePath) ? 'failed' : d.status,
+    downloadedBytes: d.downloadedBytes || 0,
+    totalBytes: d.totalBytes || 0,
+    localPath: d.localPath || '',
+  }));
+});
+
+ipcMain.on('cp-delete-download', (_e, id) => {
+  loadDownloadsStore();
+  const idx = downloadsStore.findIndex((d) => String(d.id) === String(id));
+  if (idx >= 0) {
+    const [removed] = downloadsStore.splice(idx, 1);
+    if (removed?.savePath && fs.existsSync(removed.savePath)) {
+      try { fs.unlinkSync(removed.savePath); } catch (_) {}
+    }
+    saveDownloadsStore();
+  }
 });
 
 // Download request from web UI

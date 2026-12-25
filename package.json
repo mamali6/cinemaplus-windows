@@ -1,7 +1,43 @@
 {
-  "description": "CinemaPlus for Windows — Electron wrapper around the CinemaPlus Farsify v2.15.0 web UI",
-  "main": "src/main.js",
   "name": "cinemaplus-windows",
   "productName": "CinemaPlus",
-  "version": "2.18.0"
+  "version": "2.19.0",
+  "description": "CinemaPlus for Windows — Electron app with 7 movie/series hubs, Farsify RTL UI, live FFmpeg audio remux, ffprobe dubbing switcher, Cloud Sync, Watch Party & Offline Downloads",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ir.cinemaplus.desktop",
+    "productName": "CinemaPlus",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "www/**/*",
+      "build/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "CinemaPlus-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CinemaPlus"
+    }
+  }
 }
