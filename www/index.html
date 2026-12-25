@@ -167,6 +167,17 @@
         <div class="shelf-scroll" id="continueShelfScroll"></div>
       </div>
 
+      <!-- PANEL-MANAGED INLINE NATIVE AD SLOT -->
+      <div id="homeAdSlot" class="inline-ad-card" style="display:none;" onclick="openInlineAd()">
+        <span class="ad-tag-pill">تبلیغ</span>
+        <img id="homeAdImg" class="inline-ad-img" alt="" style="display:none;" />
+        <div class="inline-ad-body">
+          <div id="homeAdTitle" class="inline-ad-title"></div>
+          <div id="homeAdSub" class="inline-ad-sub"></div>
+        </div>
+        <span id="homeAdBtn" class="inline-ad-cta">مشاهده</span>
+      </div>
+
       <!-- IN-SECTION SCOPED SEARCH -->
       <div class="hub-search-wrap">
         <div class="hub-search-field">
@@ -344,7 +355,7 @@
             </div>
             <div>
               <div class="app-title-large">سینما پلاس پرو</div>
-              <div class="app-ver-tag">نسخه ۲.۱۹.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
+              <div class="app-ver-tag">نسخه ۲.۲۰.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
             </div>
           </div>
           <div class="settings-desc">
@@ -491,6 +502,36 @@
             <div class="status-dot violet" id="mbStatusDot"></div>
             <div class="status-name">MovieBox</div>
             <div class="status-ping" id="mbStatusPing">وابسته به توکن پنل</div>
+          </div>
+        </div>
+
+        <!-- Watch Stats & Privacy PIN Lock -->
+        <div class="settings-group-title">آمار تماشا و امنیت (قفل پین)</div>
+        <div class="settings-card settings-card--list">
+          <div class="watch-stats-grid">
+            <div class="ws-tile"><div class="ws-val" id="statWatchedCount">۰</div><div class="ws-lbl">اثر تماشاشده</div></div>
+            <div class="ws-tile"><div class="ws-val" id="statWatchTime">۰ د</div><div class="ws-lbl">زمان کل تماشا</div></div>
+            <div class="ws-tile"><div class="ws-val" id="statSavedCount">۰</div><div class="ws-lbl">نشان‌شده</div></div>
+            <div class="ws-tile"><div class="ws-val" id="statFavHub">—</div><div class="ws-lbl">منبع محبوب</div></div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">قفل پین ۴ رقمی (حریم خصوصی / کودک)</div>
+              <div class="settings-sub" id="pinStatusSub">غیرفعال — برای محافظت از برنامه رمز ۴ رقمی بگذارید</div>
+            </div>
+            <div class="backup-btn-group">
+              <button type="button" class="settings-btn primary-gold" id="btnSetPin" onclick="setupPinCode()">تنظیم پین</button>
+              <button type="button" class="settings-btn danger" id="btnRemovePin" onclick="removePinCode()" style="display:none;">حذف قفل</button>
+            </div>
+          </div>
+          <div class="settings-divider" id="pwaOfflineDivider" style="display:none;"></div>
+          <div class="settings-row" id="pwaOfflineRow" style="display:none;">
+            <div>
+              <div class="settings-label">حالت آفلاین نسخه وب (PWA)</div>
+              <div class="settings-sub" id="pwaOfflineBadge">هسته اپ در حافظه دستگاه ذخیره شده و بدون فیلترشکن بالا می‌آید</div>
+            </div>
+            <span class="status-ping">آفلاین آماده ✓</span>
           </div>
         </div>
 
@@ -1076,6 +1117,59 @@
         <button type="button" class="confirm-btn confirm-btn--cancel" onclick="closeTvCastModal()">بستن</button>
         <button type="button" class="confirm-btn confirm-btn--ok" onclick="copyTvCastUrl()">کپی لینک TV</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 4-Digit PIN Lock Screen -->
+  <div class="pin-lock-screen" id="pinLockScreen" style="display:none;">
+    <div class="pin-lock-card">
+      <div class="pin-lock-icon">🔒</div>
+      <div class="pin-lock-title" id="pinLockTitle">قفل سینما پلاس</div>
+      <div class="pin-lock-sub" id="pinLockSub">رمز ۴ رقمی خود را وارد کنید</div>
+      <div class="pin-dots" id="pinDots">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="pin-pad" dir="ltr">
+        <button type="button" class="pin-key" onclick="pinKeyPress('1')">1</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('2')">2</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('3')">3</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('4')">4</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('5')">5</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('6')">6</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('7')">7</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('8')">8</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('9')">9</button>
+        <button type="button" class="pin-key ghost" id="pinCancelKey" onclick="cancelPinModal()" style="visibility:hidden;">لغو</button>
+        <button type="button" class="pin-key" onclick="pinKeyPress('0')">0</button>
+        <button type="button" class="pin-key ghost" onclick="pinBackspace()">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Splash Ad Overlay (Panel-Controlled) -->
+  <div class="panel-modal-overlay" id="splashAdModal" style="display:none;">
+    <div class="panel-modal-card ad-modal-card">
+      <div class="ad-modal-head">
+        <span class="ad-tag-pill">تبلیغ ویژه</span>
+        <button type="button" class="ad-skip-btn" id="splashAdSkipBtn" disabled onclick="closeSplashAd()">رد کردن (۴)</button>
+      </div>
+      <img id="splashAdImg" class="ad-modal-img" alt="" style="display:none;" />
+      <div class="panel-modal-title" id="splashAdTitle"></div>
+      <div class="panel-modal-body" id="splashAdBody"></div>
+      <button type="button" class="panel-modal-primary btn-specular" id="splashAdCta" onclick="openSplashAdLink()">مشاهده</button>
+    </div>
+  </div>
+
+  <!-- Pre-Roll Video Ad Overlay (Panel-Controlled) -->
+  <div class="panel-modal-overlay" id="preRollAdModal" style="display:none;">
+    <div class="panel-modal-card ad-modal-card">
+      <div class="ad-modal-head">
+        <span class="ad-tag-pill">تبلیغ پیش‌پخش</span>
+        <button type="button" class="ad-skip-btn" id="preRollSkipBtn" disabled onclick="skipPreRollAd()">رد کردن (۵)</button>
+      </div>
+      <img id="preRollAdImg" class="ad-modal-img" alt="" style="display:none;" />
+      <div class="panel-modal-title" id="preRollAdTitle"></div>
+      <button type="button" class="panel-modal-primary btn-specular" id="preRollAdCta" onclick="openPreRollAdLink()">مشاهده پیشنهاد</button>
     </div>
   </div>
 

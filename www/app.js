@@ -2444,6 +2444,13 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
     return;
   }
 
+  // Panel-controlled Pre-Roll Ad (skippable, max once per 10 minutes, skipped during Watch Party)
+  if (!activeWatchParty && shouldShowPreRollAd()) {
+    const args = [url, title, resumeSeconds, subTitle, subtitleUrl, is6CH, explicitMeta];
+    showPreRollAdThen(() => playVideo(...args));
+    return;
+  }
+
   const existingHist = getWatchHistory().find(h => h.url === url || (currentDetailItem && h.id && String(h.id) === String(currentDetailItem.id) && h.source === currentDetailItem.source && h.url === url));
   const effectiveResume = resumeSeconds > 0 ? resumeSeconds : (existingHist && existingHist.currentTime > 5 && (!existingHist.duration || existingHist.currentTime < existingHist.duration - 20) ? existingHist.currentTime : 0);
 
@@ -3544,6 +3551,7 @@ function saveProgress(curTime, duration, meta = null) {
   if (histView && histView.classList.contains('active')) {
     renderHistoryTab();
   }
+  renderWatchStats();
   scheduleCloudSyncPush();
 }
 
@@ -3824,6 +3832,9 @@ window.addEventListener('DOMContentLoaded', () => {
   initDailyPickSwitch();
   applySubtitlePrefs();
   initCloudSyncUI();
+  renderWatchStats();
+  initPinLock();
+  initPwaOfflineBadge();
   if (!initialSwitched) {
     if (window.Farsify) Farsify.setActiveHubTheme(currentHub);
     updateHubHeaderInfo();
@@ -4664,10 +4675,276 @@ function deleteOfflineDownload(id) {
 }
 
 // ----------------------------------------------------
+// v2.20.0 — ADS (INLINE, SPLASH, PRE-ROLL), WATCH STATS, PIN LOCK & PWA OFFLINE
+// ----------------------------------------------------
+let activePanelAds = null;
+let preRollCallback = null;
+let preRollTimer = null;
+let splashAdTimer = null;
+
+function applyPanelAds(ads) {
+  activePanelAds = ads && ads.enabled ? ads : null;
+  const slot = document.getElementById('homeAdSlot');
+  if (!slot) return;
+
+  if (activePanelAds && activePanelAds.inline?.enabled && (activePanelAds.inline.title || activePanelAds.inline.image)) {
+    const img = document.getElementById('homeAdImg');
+    const title = document.getElementById('homeAdTitle');
+    const sub = document.getElementById('homeAdSub');
+    const btn = document.getElementById('homeAdBtn');
+    if (img) {
+      if (activePanelAds.inline.image) { img.src = activePanelAds.inline.image; img.style.display = 'block'; }
+      else img.style.display = 'none';
+    }
+    if (title) title.textContent = activePanelAds.inline.title || 'پیشنهاد ویژه';
+    if (sub) sub.textContent = activePanelAds.inline.subtitle || '';
+    if (btn) btn.textContent = activePanelAds.inline.button || 'مشاهده';
+    slot.style.display = 'flex';
+  } else {
+    slot.style.display = 'none';
+  }
+
+  // Splash Ad (once per session)
+  if (activePanelAds && activePanelAds.splash?.enabled && !sessionStorage.getItem('cp_splash_ad_seen')) {
+    sessionStorage.setItem('cp_splash_ad_seen', '1');
+    showSplashAd(activePanelAds.splash);
+  }
+}
+
+function openInlineAd() {
+  const link = activePanelAds?.inline?.link;
+  if (link) window.open(link, '_blank');
+}
+
+function showSplashAd(sp) {
+  const modal = document.getElementById('splashAdModal');
+  if (!modal) return;
+  const img = document.getElementById('splashAdImg');
+  const title = document.getElementById('splashAdTitle');
+  const body = document.getElementById('splashAdBody');
+  const cta = document.getElementById('splashAdCta');
+  const skipBtn = document.getElementById('splashAdSkipBtn');
+  if (img) {
+    if (sp.image) { img.src = sp.image; img.style.display = 'block'; }
+    else img.style.display = 'none';
+  }
+  if (title) title.textContent = sp.title || 'پیشنهاد ویژه';
+  if (body) body.textContent = sp.body || '';
+  if (cta) {
+    cta.textContent = sp.button || 'مشاهده';
+    cta.style.display = sp.link ? 'block' : 'none';
+  }
+  modal.style.display = 'flex';
+  let left = Math.max(1, parseInt(sp.skipSec || '4', 10));
+  if (skipBtn) {
+    skipBtn.disabled = true;
+    skipBtn.textContent = `رد کردن (${window.Farsify ? Farsify.toFaDigits(left) : left})`;
+  }
+  clearInterval(splashAdTimer);
+  splashAdTimer = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(splashAdTimer);
+      if (skipBtn) { skipBtn.disabled = false; skipBtn.textContent = 'رد کردن ×'; }
+    } else if (skipBtn) {
+      skipBtn.textContent = `رد کردن (${window.Farsify ? Farsify.toFaDigits(left) : left})`;
+    }
+  }, 1000);
+}
+
+function openSplashAdLink() {
+  const link = activePanelAds?.splash?.link;
+  if (link) window.open(link, '_blank');
+  closeSplashAd();
+}
+
+function closeSplashAd() {
+  clearInterval(splashAdTimer);
+  const modal = document.getElementById('splashAdModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function shouldShowPreRollAd() {
+  if (!activePanelAds || !activePanelAds.preroll?.enabled) return false;
+  const lastTs = parseInt(sessionStorage.getItem('cp_preroll_ts') || '0', 10);
+  return Date.now() - lastTs > 10 * 60 * 1000;
+}
+
+function showPreRollAdThen(cb) {
+  const pr = activePanelAds?.preroll;
+  if (!pr) { cb(); return; }
+  sessionStorage.setItem('cp_preroll_ts', String(Date.now()));
+  preRollCallback = cb;
+  const modal = document.getElementById('preRollAdModal');
+  const img = document.getElementById('preRollAdImg');
+  const title = document.getElementById('preRollAdTitle');
+  const cta = document.getElementById('preRollAdCta');
+  const skipBtn = document.getElementById('preRollSkipBtn');
+  if (img) {
+    if (pr.image) { img.src = pr.image; img.style.display = 'block'; }
+    else img.style.display = 'none';
+  }
+  if (title) title.textContent = pr.title || 'پیشنهاد ویژه';
+  if (cta) cta.style.display = pr.link ? 'block' : 'none';
+  if (modal) modal.style.display = 'flex';
+  let left = Math.max(1, parseInt(pr.skipSec || '5', 10));
+  if (skipBtn) {
+    skipBtn.disabled = true;
+    skipBtn.textContent = `رد کردن (${window.Farsify ? Farsify.toFaDigits(left) : left})`;
+  }
+  clearInterval(preRollTimer);
+  preRollTimer = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(preRollTimer);
+      if (skipBtn) { skipBtn.disabled = false; skipBtn.textContent = 'ادامه به فیلم ▶'; }
+    } else if (skipBtn) {
+      skipBtn.textContent = `رد کردن (${window.Farsify ? Farsify.toFaDigits(left) : left})`;
+    }
+  }, 1000);
+}
+
+function openPreRollAdLink() {
+  const link = activePanelAds?.preroll?.link;
+  if (link) window.open(link, '_blank');
+}
+
+function skipPreRollAd() {
+  clearInterval(preRollTimer);
+  const modal = document.getElementById('preRollAdModal');
+  if (modal) modal.style.display = 'none';
+  const cb = preRollCallback;
+  preRollCallback = null;
+  if (typeof cb === 'function') cb();
+}
+
+// Watch Stats Dashboard
+function renderWatchStats() {
+  const hist = getWatchHistory();
+  const wl = JSON.parse(localStorage.getItem('cp_watchlist') || '[]');
+  const totalSec = hist.reduce((acc, h) => acc + (Number(h.currentTime) || 0), 0);
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const timeStr = hrs > 0
+    ? `${window.Farsify ? Farsify.toFaDigits(hrs) : hrs} س ${window.Farsify ? Farsify.toFaDigits(mins) : mins} د`
+    : `${window.Farsify ? Farsify.toFaDigits(mins) : mins} دقیقه`;
+
+  const counts = {};
+  hist.forEach(h => { if (h.source) counts[h.source] = (counts[h.source] || 0) + 1; });
+  const topSrc = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const srcNames = { almas: 'الماس', moviejavan: 'مووی‌جوان', fjios: 'فیلم‌جو', bolboljan: 'بلبل‌جان', animeon: 'انیمه‌آن', elmas: 'ElmasTV', moviebox: 'MovieBox' };
+
+  const cEl = document.getElementById('statWatchedCount');
+  const tEl = document.getElementById('statWatchTime');
+  const sEl = document.getElementById('statSavedCount');
+  const hEl = document.getElementById('statFavHub');
+  if (cEl) cEl.textContent = window.Farsify ? Farsify.toFaDigits(hist.length) : String(hist.length);
+  if (tEl) tEl.textContent = timeStr;
+  if (sEl) sEl.textContent = window.Farsify ? Farsify.toFaDigits(wl.length) : String(wl.length);
+  if (hEl) hEl.textContent = srcNames[topSrc] || '—';
+}
+
+// 4-Digit PIN Lock
+let pinMode = 'unlock'; // 'unlock' | 'setup'
+let pinBuffer = '';
+
+function updatePinSettingsUI() {
+  const hasPin = !!localStorage.getItem('cp_pin_code');
+  const sub = document.getElementById('pinStatusSub');
+  const setBtn = document.getElementById('btnSetPin');
+  const rmBtn = document.getElementById('btnRemovePin');
+  if (sub) sub.textContent = hasPin ? 'فعال — هنگام ورود رمز ۴ رقمی درخواست می‌شود' : 'غیرفعال — برای محافظت از برنامه رمز ۴ رقمی بگذارید';
+  if (setBtn) setBtn.textContent = hasPin ? 'تغییر پین' : 'تنظیم پین';
+  if (rmBtn) rmBtn.style.display = hasPin ? 'inline-flex' : 'none';
+}
+
+function updatePinDotsUI() {
+  const dots = document.querySelectorAll('#pinDots span');
+  dots.forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length));
+}
+
+function openPinScreen(mode) {
+  pinMode = mode;
+  pinBuffer = '';
+  updatePinDotsUI();
+  const scr = document.getElementById('pinLockScreen');
+  const title = document.getElementById('pinLockTitle');
+  const sub = document.getElementById('pinLockSub');
+  const cancelBtn = document.getElementById('pinCancelKey');
+  if (title) title.textContent = mode === 'setup' ? 'تنظیم رمز ۴ رقمی جدید' : 'قفل سینما پلاس';
+  if (sub) sub.textContent = mode === 'setup' ? 'یک رمز ۴ رقمی وارد کنید' : 'رمز ۴ رقمی خود را وارد کنید';
+  if (cancelBtn) cancelBtn.style.visibility = mode === 'setup' ? 'visible' : 'hidden';
+  if (scr) scr.style.display = 'flex';
+}
+
+function initPinLock() {
+  updatePinSettingsUI();
+  if (localStorage.getItem('cp_pin_code')) {
+    openPinScreen('unlock');
+  }
+}
+
+function setupPinCode() {
+  openPinScreen('setup');
+}
+
+function removePinCode() {
+  localStorage.removeItem('cp_pin_code');
+  updatePinSettingsUI();
+  if (window.Farsify) Farsify.toast('قفل پین حذف شد', '', 'info', 1800);
+}
+
+function cancelPinModal() {
+  if (pinMode !== 'setup') return;
+  const scr = document.getElementById('pinLockScreen');
+  if (scr) scr.style.display = 'none';
+}
+
+function pinBackspace() {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDotsUI();
+}
+
+function pinKeyPress(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += String(digit);
+  updatePinDotsUI();
+  if (pinBuffer.length === 4) {
+    setTimeout(() => {
+      if (pinMode === 'setup') {
+        localStorage.setItem('cp_pin_code', pinBuffer);
+        document.getElementById('pinLockScreen').style.display = 'none';
+        updatePinSettingsUI();
+        if (window.Farsify) Farsify.toast('قفل پین ۴ رقمی فعال شد', '', 'success', 2000);
+      } else {
+        const saved = localStorage.getItem('cp_pin_code') || '';
+        if (pinBuffer === saved) {
+          document.getElementById('pinLockScreen').style.display = 'none';
+        } else {
+          pinBuffer = '';
+          updatePinDotsUI();
+          if (window.Farsify) Farsify.toast('رمز واردشده اشتباه است', '', 'error', 1600);
+        }
+      }
+    }, 120);
+  }
+}
+
+function initPwaOfflineBadge() {
+  const isPwa = !!(window.__CP_PWA_MODE || location.pathname.startsWith('/app'));
+  const row = document.getElementById('pwaOfflineRow');
+  const div = document.getElementById('pwaOfflineDivider');
+  if (isPwa && row && div) {
+    row.style.display = 'flex';
+    div.style.display = 'block';
+  }
+}
+
+// ----------------------------------------------------
 // ADMIN PANEL INTEGRATION (panel.netvds.ir)
 // ----------------------------------------------------
 const PANEL_BASES = ['https://panel.netvds.ir', 'https://cinemaplus-panel.dffdsasdasdas.workers.dev'];
-const APP_VERSION_CODE = 33;
+const APP_VERSION_CODE = 34;
 let panelCfg = null;
 let panelModalState = null;
 
@@ -4691,7 +4968,7 @@ async function panelJson(path) {
   for (const base of PANEL_BASES) {
     try {
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 7000);
+      const tid = setTimeout(() => ctrl.abort(), 3500);
       const r = await fetch(base + path, { signal: ctrl.signal });
       clearTimeout(tid);
       if (r.ok) return await r.json();
@@ -4835,10 +5112,11 @@ function applyPanelConfig(cfg) {
     updateHubHeaderInfo();
   }
 
-  // Banners + shelves
+  // Banners + shelves + Ads
   renderPanelBanners(cfg.banners || []);
   renderPanelShelf((cfg.featured || []).map(f => ({ ...f, sourceName: 'پیشنهاد سردبیر' })), 'featuredShelf', 'featuredShelfScroll');
   renderPanelShelf((cfg.custom || []).map(c => ({ ...c, source: 'custom', sourceName: 'اختصاصی' })), 'customShelf', 'customShelfScroll');
+  applyPanelAds(cfg.ads || null);
 
   // Maintenance (blocking)
   if (cfg.maintenance && cfg.maintenance.on) {
