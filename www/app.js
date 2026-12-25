@@ -675,13 +675,29 @@ async function smartFetch(url, headers = {}, fallbackUrl = null) {
   const run = (async () => {
     const hasNative = !!(window.AndroidBridge?.nativeRequestAsync || window.AndroidBridge?.nativeFetchAsync || window.AndroidBridge?.nativeFetch);
     const hasCustomHeaders = headers && Object.keys(headers).length > 0;
+    const isBlockedMixedHttp = !hasNative && location.protocol === 'https:' && /^http:\/\//i.test(url);
 
-    // 1. For CORS-friendly public URLs without custom forbidden headers (e.g. panel.netvds.ir,
-    //    c.q6v.ir, seo2024.ir), browser fetch() uses HTTP/2 + keep-alive + Chromium disk cache.
-    if (!hasCustomHeaders) {
+    // 0. In HTTPS browser / PWA, skip plain http:// direct URLs immediately (Mixed Content)
+    //    and hit the same-origin HTTPS proxy fallback in 0ms.
+    if (isBlockedMixedHttp && fallbackUrl) {
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 6500);
+        const tid = setTimeout(() => ctrl.abort(), 8000);
+        const fRes = await fetch(fallbackUrl, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (fRes.ok) {
+          const parsed = await fRes.json();
+          if (parsed) { cacheSet(cacheKey, parsed, ttlMs); return parsed; }
+        }
+      } catch (e) {}
+    }
+
+    // 1. For CORS-friendly public URLs or same-origin /app/proxy/* routes without native bridge,
+    //    browser fetch() uses HTTP/2 + keep-alive + Chromium disk cache.
+    if (!isBlockedMixedHttp && (!hasCustomHeaders || url.startsWith('/'))) {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 7500);
         const res = await fetch(url, { signal: ctrl.signal });
         clearTimeout(tid);
         if (res.ok) {
@@ -2521,6 +2537,7 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
   video.src = url;
   modal.classList.add('active');
   document.body.classList.add('player-active');
+  autoEnterMobileLandscape();
 
   const upperMeta = `${url} ${activePlaybackMeta.subTitle}`.toUpperCase();
   const isLikelyUnsupportedCodec = upperMeta.includes('X265') || upperMeta.includes('HEVC') || upperMeta.includes('H265') || upperMeta.includes('H.265') || upperMeta.includes('DTS') || upperMeta.includes('AC3') || upperMeta.includes('EAC3');
@@ -3074,18 +3091,108 @@ function resetControlsTimeout() {
   }
 })();
 
+function autoEnterMobileLandscape() {
+  const modal = document.getElementById('playerModal');
+  if (!modal || window.AndroidBridge) return;
+  const isTouchMobile = window.innerWidth <= 920 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  if (!isTouchMobile) return;
+  // On portrait mobile browsers/PWA, auto-enter landscape fullscreen (or CSS 90° landscape fallback)
+  try {
+    const reqFs = modal.requestFullscreen || modal.webkitRequestFullscreen;
+    if (typeof reqFs === 'function') {
+      Promise.resolve(reqFs.call(modal)).then(() => {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {
+            if (window.innerHeight > window.innerWidth) {
+              modal.classList.add('is-css-landscape');
+              document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+            }
+          });
+        } else if (window.innerHeight > window.innerWidth) {
+          modal.classList.add('is-css-landscape');
+          document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+        }
+      }).catch(() => {
+        if (window.innerHeight > window.innerWidth) {
+          modal.classList.add('is-css-landscape');
+          document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+        }
+      });
+    } else if (window.innerHeight > window.innerWidth) {
+      modal.classList.add('is-css-landscape');
+      document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+    }
+  } catch (e) {}
+}
+
+function togglePlayerRotate() {
+  const modal = document.getElementById('playerModal');
+  const btn = document.getElementById('btnPlayerRotate');
+  if (!modal) return;
+  if (window.AndroidBridge?.toggleFullscreen) {
+    window.AndroidBridge.toggleFullscreen();
+    return;
+  }
+  const willRotate = !modal.classList.contains('is-css-landscape');
+  if (willRotate) {
+    if (screen.orientation && typeof screen.orientation.lock === 'function' && document.fullscreenElement) {
+      screen.orientation.lock('landscape').catch(() => {
+        modal.classList.add('is-css-landscape');
+        if (btn) btn.classList.add('is-rotated');
+      });
+    } else {
+      modal.classList.add('is-css-landscape');
+      if (btn) btn.classList.add('is-rotated');
+    }
+  } else {
+    modal.classList.remove('is-css-landscape');
+    if (btn) btn.classList.remove('is-rotated');
+    try { screen.orientation?.unlock?.(); } catch (e) {}
+  }
+  resetControlsTimeout();
+}
+
 function toggleFullscreenMode() {
   if (window.AndroidBridge?.toggleFullscreen) {
     window.AndroidBridge.toggleFullscreen();
+    return;
+  }
+  const modal = document.getElementById('playerModal');
+  const v = document.getElementById('mainVideoPlayer');
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fsEl) {
+    try { screen.orientation?.unlock?.(); } catch (e) {}
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+    modal?.classList.remove('is-css-landscape');
+    document.getElementById('btnPlayerRotate')?.classList.remove('is-rotated');
+    return;
+  }
+  // iOS Safari supports native rotating fullscreen ONLY via video.webkitEnterFullscreen()
+  const reqFs = modal?.requestFullscreen || modal?.webkitRequestFullscreen;
+  if (typeof reqFs === 'function') {
+    Promise.resolve(reqFs.call(modal)).then(() => {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+      modal.classList.remove('is-css-landscape');
+    }).catch(() => {
+      if (v && typeof v.webkitEnterFullscreen === 'function') {
+        try { v.webkitEnterFullscreen(); return; } catch (e) {}
+      }
+      togglePlayerRotate();
+    });
+  } else if (v && typeof v.webkitEnterFullscreen === 'function') {
+    try { v.webkitEnterFullscreen(); } catch (e) { togglePlayerRotate(); }
   } else {
-    const modal = document.getElementById('playerModal');
-    if (document.fullscreenElement) {
-      document.exitFullscreen?.().catch(() => {});
-    } else {
-      modal.requestFullscreen?.().catch(() => {});
-    }
+    togglePlayerRotate();
   }
 }
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    try { screen.orientation?.unlock?.(); } catch (e) {}
+  }
+});
 
 function closePlayer() {
   clearTimeout(playerSlowTimer);
@@ -3094,6 +3201,9 @@ function closePlayer() {
   clearSleepTimer();
   leaveWatchParty(true);
   const modal = document.getElementById('playerModal');
+  modal.classList.remove('is-css-landscape');
+  document.getElementById('btnPlayerRotate')?.classList.remove('is-rotated');
+  try { screen.orientation?.unlock?.(); } catch (e) {}
   const video = document.getElementById('mainVideoPlayer');
   const errOverlay = document.getElementById('playerErrorOverlay');
   if (errOverlay) errOverlay.style.display = 'none';
@@ -5017,11 +5127,51 @@ function initPwaOfflineBadge() {
   }
 }
 
+async function forceReloadAppContent(clearPwaShell = false) {
+  const btn = document.getElementById('btnReloadCache');
+  if (btn) btn.classList.add('is-spinning');
+  try {
+    API_MEM_CACHE.clear();
+    API_INFLIGHT.clear();
+    localStorage.removeItem(FEED_CACHE_KEY);
+    localStorage.removeItem('cp_panel_cfg');
+    localStorage.removeItem('cp_panel_cfg_ts');
+
+    if (clearPwaShell && 'caches' in window) {
+      try {
+        if (navigator.serviceWorker?.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHE' });
+        }
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (e) {}
+    }
+
+    // Fetch fresh panel config bypassing Cloudflare Edge Cache (?t=...)
+    const freshCfg = await panelJson(`/api/config?t=${Date.now()}`);
+    if (freshCfg) {
+      localStorage.setItem('cp_panel_cfg', JSON.stringify(freshCfg));
+      localStorage.setItem('cp_panel_cfg_ts', String(Date.now()));
+      applyPanelConfig(freshCfg);
+    }
+
+    hubPage = 1;
+    await loadHubFeed(true);
+    if (window.Farsify) {
+      Farsify.toast('کش تازه‌سازی شد', 'آخرین فیلم‌ها، بنرها و تنظیمات جدید دریافت شدند', 'success', 2400);
+    }
+  } catch (e) {
+    if (window.Farsify) Farsify.toast('خطا در تازه‌سازی کش', '', 'warning', 2000);
+  } finally {
+    setTimeout(() => { if (btn) btn.classList.remove('is-spinning'); }, 450);
+  }
+}
+
 // ----------------------------------------------------
 // ADMIN PANEL INTEGRATION (panel.netvds.ir)
 // ----------------------------------------------------
 const PANEL_BASES = ['https://panel.netvds.ir', 'https://cinemaplus-panel.dffdsasdasdas.workers.dev'];
-const APP_VERSION_CODE = 34;
+const APP_VERSION_CODE = 35;
 let panelCfg = null;
 let panelModalState = null;
 

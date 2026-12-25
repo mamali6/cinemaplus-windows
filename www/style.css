@@ -4932,3 +4932,38 @@ html[data-reduced-motion="true"] .movie-card {
 :root[data-theme="light"] .pwa-inst-sub {
   color: #334155;
 }
+
+/* v2.21.0: Header Reload Spin & Forced Landscape Fullscreen Rotation Fallback */
+@keyframes cpSpin {
+  to { transform: rotate(360deg); }
+}
+
+.icon-btn.is-spinning svg {
+  animation: cpSpin 0.8s linear infinite;
+}
+
+.player-modal.is-css-landscape {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100dvh !important;
+  height: 100dvw !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  transform-origin: center center !important;
+}
+
+.player-modal.is-css-landscape .player-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+}
+
+.p-btn.is-rotated {
+  border-color: rgba(245, 179, 1, 0.55);
+  background: rgba(245, 179, 1, 0.2);
+  color: #FFD34D;
+}
