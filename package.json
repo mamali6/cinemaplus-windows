@@ -2,11 +2,12 @@
   "name": "cinemaplus-windows",
   "productName": "CinemaPlus",
   "version": "2.19.0",
+  "author": "CinemaPlus",
   "description": "CinemaPlus for Windows — Electron app with 7 movie/series hubs, Farsify RTL UI, live FFmpeg audio remux, ffprobe dubbing switcher, Cloud Sync, Watch Party & Offline Downloads",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable"
+    "dist:win": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -29,15 +30,18 @@
         { "target": "nsis", "arch": ["x64"] },
         { "target": "portable", "arch": ["x64"] }
       ],
-      "icon": "build/icon.png",
-      "artifactName": "CinemaPlus-${version}-${arch}-${target}.${ext}"
+      "icon": "build/icon.png"
     },
     "nsis": {
+      "artifactName": "CinemaPlus-Setup-${version}.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "CinemaPlus"
+    },
+    "portable": {
+      "artifactName": "CinemaPlus-Portable-${version}.exe"
     }
   }
 }
