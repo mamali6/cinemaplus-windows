@@ -1,0 +1,7 @@
+{
+  "description": "CinemaPlus for Windows — Electron wrapper around the CinemaPlus Farsify v2.15.0 web UI",
+  "main": "src/main.js",
+  "name": "cinemaplus-windows",
+  "productName": "CinemaPlus",
+  "version": "2.18.0"
+}

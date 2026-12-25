@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070D">
+  <title>سینما پلاس | مرجع تماشا و دانلود فیلم و سریال</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-hub="almas">
+
+  <!-- DYNAMIC AMBIENT CINEMA AURA -->
+  <div class="ambient-aura" id="ambientAura" aria-hidden="true"></div>
+
+  <!-- FARSIFY TOAST STACK (RTL STACKED NOTIFICATIONS) -->
+  <div class="tst-stack" id="farsifyToastStack" aria-live="polite"></div>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="app-main" id="mainContainer">
+
+    <!-- ==============================================
+         TAB 1: HOME (6 DEDICATED SOURCE HUBS)
+         ============================================== -->
+    <section class="tab-view active" id="viewHome">
+      <header class="app-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+          </div>
+          <div class="logo-meta">
+            <div class="logo-title-row">
+              <div class="logo-title">سینما <span class="accent">پلاس</span></div>
+              <span class="logo-badge">PRO</span>
+            </div>
+            <div class="logo-sub" id="headerHubStatus">الماس مووی • آرشیو ویژه</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnThemeToggle" onclick="toggleAppTheme()" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز">
+            <svg class="icon-svg" id="themeToggleIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <button class="icon-btn" onclick="switchNav('search')" title="جستجوی سراسری" aria-label="جستجوی سراسری">
+            <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button class="icon-btn icon-btn--badge" onclick="switchNav('watchlist')" title="نشان‌شده‌ها" aria-label="نشان‌شده‌ها">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span class="icon-btn-dot" id="headerWatchlistDot" style="display:none;"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- SOURCE HUBS (FARSIFY SPECULAR RAIL): Filmju tab is visible in-app; its login credentials stay only in the admin panel (panel proxy), never in the app. -->
+      <div class="hub-rail-outer">
+        <div class="hub-selector-wrap" id="hubSelectorWrap" role="tablist" aria-label="موتورهای سینمایی">
+          <button class="hub-pill active" id="hubAlmas" role="tab" aria-selected="true" onclick="switchHub('almas')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">الماس مووی</span>
+              <span class="hub-badge">4K / دوبله</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubMoviejavan" role="tab" aria-selected="false" onclick="switchHub('moviejavan')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.5"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">مووی‌جوان</span>
+              <span class="hub-badge">آرشیو جامع</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubFjios" role="tab" aria-selected="false" onclick="switchHub('fjios')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">فیلم‌جو</span>
+              <span class="hub-badge">فیلم و سریال</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubBolboljan" role="tab" aria-selected="false" onclick="switchHub('bolboljan')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">بلبل‌جان</span>
+              <span class="hub-badge">زیرنویس چسبیده</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubAnimeon" role="tab" aria-selected="false" onclick="switchHub('animeon')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">انیمه‌آن</span>
+              <span class="hub-badge">دنیای انیمه</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubElmas" role="tab" aria-selected="false" onclick="switchHub('elmas')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">ElmasTV</span>
+              <span class="hub-badge">ترکی و کره‌ای</span>
+            </span>
+          </button>
+          <button class="hub-pill" id="hubMoviebox" role="tab" aria-selected="false" onclick="switchHub('moviebox')">
+            <span class="hub-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></span>
+            <span class="hub-copy">
+              <span class="hub-text">MovieBox</span>
+              <span class="hub-badge">جهانی</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL: AD BANNERS -->
+      <div class="banner-scroll" id="bannerWrap" style="display:none;"></div>
+
+      <!-- DAILY PICK & RANDOM SHUFFLE SPOTLIGHT -->
+      <div class="daily-pick-card" id="dailyPickCard" style="display:none;">
+        <img class="daily-pick-poster" id="dailyPickPoster" alt="" loading="lazy" decoding="async" />
+        <div class="daily-pick-body">
+          <div class="daily-pick-eyebrow">
+            <span class="daily-pick-badge">پیشنهاد امروز</span>
+            <span class="daily-pick-meta" id="dailyPickMeta">IMDb 8.5</span>
+          </div>
+          <div class="daily-pick-title" id="dailyPickTitle">عنوان پیشنهادی</div>
+          <div class="daily-pick-actions">
+            <button type="button" class="daily-pick-btn primary" id="btnDailyPickOpen" onclick="openDailyPick()">
+              <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20" fill="currentColor" stroke="none"/></svg>
+              <span>مشاهده و پخش</span>
+            </button>
+            <button type="button" class="daily-pick-btn ghost" onclick="shuffleDailyPick()" title="پیشنهاد تصادفی جدید">
+              <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span>شانسی عوض کن</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: EDITOR'S FEATURED SHELF -->
+      <div class="shelf-section" id="featuredShelf" style="display:none;">
+        <div class="shelf-header">
+          <div class="shelf-title">
+            <span class="shelf-pulse gold"></span>
+            <span>پیشنهاد سردبیر</span>
+          </div>
+        </div>
+        <div class="shelf-scroll" id="featuredShelfScroll"></div>
+      </div>
+
+      <!-- PANEL: CUSTOM CONTENT SHELF -->
+      <div class="shelf-section" id="customShelf" style="display:none;">
+        <div class="shelf-header">
+          <div class="shelf-title">
+            <span class="shelf-pulse gold"></span>
+            <span>اختصاصی ما</span>
+          </div>
+        </div>
+        <div class="shelf-scroll" id="customShelfScroll"></div>
+      </div>
+
+      <!-- CONTINUE WATCHING SHELF -->
+      <div class="shelf-section shelf-section--continue" id="continueShelf" style="display:none;">
+        <div class="shelf-header">
+          <div class="shelf-title">
+            <span class="shelf-pulse"></span>
+            <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>ادامه تماشا</span>
+          </div>
+          <button class="shelf-action-btn" onclick="switchNav('history')">
+            <span>آرشیو تماشا</span>
+            <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </div>
+        <div class="shelf-scroll" id="continueShelfScroll"></div>
+      </div>
+
+      <!-- IN-SECTION SCOPED SEARCH -->
+      <div class="hub-search-wrap">
+        <div class="hub-search-field">
+          <span class="hub-search-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          <input type="text" id="hubSearchInput" class="hub-search-input" placeholder="جستجو فقط در آرشیو الماس مووی..." oninput="handleHubSearch()" autocomplete="off" />
+          <button class="clear-hub-search" id="clearHubSearchBtn" onclick="clearHubSearch()" style="display:none;" aria-label="پاک کردن جستجو">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- DEDICATED GENRE CHIPS -->
+      <div class="genre-scroll-wrap" id="genreContainer"></div>
+
+      <!-- HUB STATUS BAR -->
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-title">
+            <span id="hubSectionTitle">آرشیو ویژه الماس مووی</span>
+          </div>
+          <span class="section-badge" id="hubBadgeText">4K و دوبله اختصاصی</span>
+        </div>
+        <span class="items-count-badge" id="hubCountBadge">۰ عنوان</span>
+      </div>
+
+      <!-- INSTANT CLIENT-SIDE SORT & FILTER BAR -->
+      <div class="feed-sort-bar" id="feedSortBar" role="toolbar" aria-label="مرتب‌سازی سریع">
+        <button type="button" class="sort-pill active" data-sort="default" onclick="setFeedSort('default')">پیش‌فرض</button>
+        <button type="button" class="sort-pill" data-sort="imdb" onclick="setFeedSort('imdb')">برترین IMDb</button>
+        <button type="button" class="sort-pill" data-sort="year" onclick="setFeedSort('year')">جدیدترین سال</button>
+        <button type="button" class="sort-pill" data-sort="movie" onclick="setFeedSort('movie')">فقط فیلم</button>
+        <button type="button" class="sort-pill" data-sort="series" onclick="setFeedSort('series')">فقط سریال</button>
+      </div>
+
+      <!-- MOVIE CARDS GRID (MAGIC BENTO STYLE) -->
+      <div class="movie-grid" id="movieGrid"></div>
+
+      <!-- LOAD MORE (FARSIFY SPECULAR CTA) -->
+      <div class="load-more-wrap" id="loadMoreWrap">
+        <button class="btn-primary btn-specular" id="loadMoreBtn" onclick="loadMoreHub()">
+          <span class="btn-specular__label">بارگذاری عناوین بیشتر</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==============================================
+         TAB 2: UNIVERSAL SEARCH
+         ============================================== -->
+    <section class="tab-view" id="viewSearch">
+      <header class="app-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div class="logo-meta">
+            <div class="logo-title">جستجوی سراسری</div>
+            <div class="logo-sub">جستجوی همزمان در ۶ دیتابیس سینمایی</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="search-box-wrap">
+        <div class="search-input-field">
+          <span class="search-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          <input type="text" id="universalSearchInput" class="search-input-text" placeholder="نام فیلم، سریال یا انیمه (فارسی یا انگلیسی)..." oninput="handleUniversalSearch()" autocomplete="off" />
+          <button class="clear-search-btn" id="clearUniversalSearchBtn" onclick="clearUniversalSearch()" style="display:none;" aria-label="پاک کردن">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- SOURCE FILTER CHIPS (FARSIFY RUBBER SEGMENT RAIL) -->
+      <div class="search-filter-chips" id="searchFilterBar" data-rubber-segment>
+        <span class="rs-thumb" aria-hidden="true"></span>
+        <button class="s-filter-chip rs-item active" data-sfilter="all" onclick="filterSearchResults('all')">همه دیتابیس‌ها</button>
+        <button class="s-filter-chip rs-item" data-sfilter="almas" onclick="filterSearchResults('almas')">الماس</button>
+        <button class="s-filter-chip rs-item" data-sfilter="moviejavan" onclick="filterSearchResults('moviejavan')">مووی‌جوان</button>
+        <button class="s-filter-chip rs-item" data-sfilter="animeon" onclick="filterSearchResults('animeon')">انیمه‌آن</button>
+        <button class="s-filter-chip rs-item" data-sfilter="bolboljan" onclick="filterSearchResults('bolboljan')">بلبل‌جان</button>
+        <button class="s-filter-chip rs-item" data-sfilter="elmas" onclick="filterSearchResults('elmas')">ElmasTV</button>
+        <button class="s-filter-chip rs-item" data-sfilter="fjios" onclick="filterSearchResults('fjios')">فیلم‌جو</button>
+        <button class="s-filter-chip rs-item" data-sfilter="moviebox" onclick="filterSearchResults('moviebox')">MovieBox</button>
+      </div>
+
+      <!-- TRENDING SEARCHES -->
+      <div class="trending-tags-wrap" id="trendingWrap">
+        <div class="trending-card">
+          <div class="trending-title">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            <span>پرطرفدارترین جستجوها</span>
+          </div>
+          <div class="trending-chips">
+            <button type="button" class="trend-chip" onclick="searchTrend('Solo Leveling')"><span class="trend-dot animeon"></span> Solo Leveling</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('Attack on Titan')"><span class="trend-dot animeon"></span> Attack on Titan</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('Demon Slayer')"><span class="trend-dot animeon"></span> Demon Slayer</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('One Piece')"><span class="trend-dot animeon"></span> One Piece</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('Chainsaw Man')"><span class="trend-dot animeon"></span> Chainsaw Man</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('Gladiator')"><span class="trend-dot moviejavan"></span> Gladiator 2</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('Batman')"><span class="trend-dot moviejavan"></span> Batman</button>
+            <button type="button" class="trend-chip" onclick="searchTrend('دوبله فارسی')"><span class="trend-dot almas"></span> دوبله فارسی</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-results-summary" id="searchSummary" style="display:none;"></div>
+      <div class="movie-grid" id="universalResultsGrid" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- ==============================================
+         TAB 3: CONTINUE WATCHING & HISTORY
+         ============================================== -->
+    <section class="tab-view" id="viewHistory">
+      <header class="app-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          </div>
+          <div class="logo-meta">
+            <div class="logo-title">ادامه تماشا و سوابق</div>
+            <div class="logo-sub">آخرین ویدیوهای پخش‌شده</div>
+          </div>
+        </div>
+        <button class="icon-btn icon-btn--danger" onclick="clearWatchHistory()" title="پاک‌سازی تاریخچه" aria-label="پاک‌سازی تاریخچه">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </header>
+
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <!-- ==============================================
+         TAB 4: WATCHLIST
+         ============================================== -->
+    <section class="tab-view" id="viewWatchlist">
+      <header class="app-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="logo-meta">
+            <div class="logo-title">نشان‌شده‌ها</div>
+            <div class="logo-sub">لیست تماشای آفلاین شما</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="badge badge-primary" id="watchlistCount">۰ مورد</span>
+        </div>
+      </header>
+
+      <div class="movie-grid" id="watchlistGrid" style="margin-top: 14px;"></div>
+    </section>
+
+    <!-- ==============================================
+         TAB 5: SETTINGS (FARSIFY BENTO + RUBBER SEGMENT + SQUISH SWITCH)
+         ============================================== -->
+    <section class="tab-view" id="viewSettings">
+      <header class="app-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </div>
+          <div class="logo-meta">
+            <div class="logo-title">تنظیمات و پلیر</div>
+            <div class="logo-sub">پیکربندی تجربه کاربری</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="settings-content">
+        <!-- Brand Hero Card -->
+        <div class="settings-card settings-card--hero">
+          <div class="settings-app-header">
+            <div class="app-logo-large">
+              <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+            </div>
+            <div>
+              <div class="app-title-large">سینما پلاس پرو</div>
+              <div class="app-ver-tag">نسخه ۲.۱۸.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
+            </div>
+          </div>
+          <div class="settings-desc">
+            کلاینت اختصاصی استریم و دانلود با ۷ آرشیو مجزا (الماس مووی، مووی‌جوان، فیلم‌جو، بلبل‌جان، انیمه‌آن، ElmasTV و MovieBox)، پلیر بازطراحی‌شده با آیکن‌های وکتوری و طراحی راست‌به‌چپ Farsify.
+          </div>
+        </div>
+
+        <!-- Player Configuration (Farsify RubberSegment) -->
+        <div class="settings-group-title">پیکربندی پلیر</div>
+        <div class="settings-card">
+          <div class="settings-stack">
+            <div>
+              <div class="settings-label">پلیر پیش‌فرض پخش</div>
+              <div class="settings-sub">نحوه اجرای ویدیو هنگام لمس دکمه پخش</div>
+            </div>
+            <div class="rubber-segment-box" id="playerModeSegment" data-rubber-segment role="radiogroup" aria-label="پلیر پیش‌فرض">
+              <span class="rs-thumb" aria-hidden="true"></span>
+              <button type="button" class="rs-item active" data-mode="internal" role="radio" aria-checked="true" onclick="savePrefPlayer('internal')">
+                <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>پلیر داخلی</span>
+              </button>
+              <button type="button" class="rs-item" data-mode="external" role="radio" aria-checked="false" onclick="savePrefPlayer('external')">
+                <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span>پلیر جانبی (VLC / MX)</span>
+              </button>
+            </div>
+            <select class="sr-only" id="prefPlayerMode" onchange="savePrefPlayer(this.value)" aria-hidden="true" tabindex="-1">
+              <option value="internal">پلیر داخلی اپلیکیشن</option>
+              <option value="external">پلیرهای جانبی (VLC / MX Player)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Experience & Tactile Preferences (Farsify SquishSwitch) -->
+        <div class="settings-group-title">ظاهر، تم و زیرنویس</div>
+        <div class="settings-card settings-card--list">
+          <div class="settings-stack" style="padding: 4px 0 8px 0;">
+            <div>
+              <div class="settings-label">حالت نمایش (تم شب و روز)</div>
+              <div class="settings-sub">تغییر آنی رنگ‌بندی رابط کاربری و نوار وضعیت</div>
+            </div>
+            <div class="rubber-segment-box" id="themeModeSegment" data-rubber-segment role="radiogroup" aria-label="حالت نمایش">
+              <span class="rs-thumb" aria-hidden="true"></span>
+              <button type="button" class="rs-item active" data-theme-val="dark" role="radio" aria-checked="true" onclick="setAppTheme('dark')">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>حالت شب</span>
+              </button>
+              <button type="button" class="rs-item" data-theme-val="light" role="radio" aria-checked="false" onclick="setAppTheme('light')">
+                <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <span>حالت روز</span>
+              </button>
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">کارت «پیشنهاد امروز» در صفحه خانه</div>
+              <div class="settings-sub">نمایش فیلم یا سریال امتیاز بالا با دکمه شانسی</div>
+            </div>
+            <button type="button" class="squish-switch" id="switchDailyPick" role="switch" aria-checked="true" data-on onclick="toggleDailyPickPref()" aria-label="پیشنهاد امروز">
+              <span class="squish-switch__track"><span class="squish-switch__thumb"></span></span>
+            </button>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">اندازه فونت زیرنویس</div>
+              <div class="settings-sub">اعمال در پلیر اندروید و ویندوز</div>
+            </div>
+            <div class="sub-pref-pills" id="settingsSubSizePills">
+              <button type="button" class="pref-chip" data-sub-size="sm" onclick="setSubtitleSizePref('sm')">کوچک</button>
+              <button type="button" class="pref-chip active" data-sub-size="md" onclick="setSubtitleSizePref('md')">متوسط</button>
+              <button type="button" class="pref-chip" data-sub-size="lg" onclick="setSubtitleSizePref('lg')">بزرگ</button>
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">رنگ متن زیرنویس</div>
+              <div class="settings-sub">سفید کلاسیک، زرد سینمایی یا فیروزه‌ای</div>
+            </div>
+            <div class="sub-color-dots" id="settingsSubColorDots">
+              <button type="button" class="color-dot active" data-sub-color="#FFFFFF" style="--dot:#FFFFFF" onclick="setSubtitleColorPref('#FFFFFF')" aria-label="سفید"></button>
+              <button type="button" class="color-dot" data-sub-color="#FFD34D" style="--dot:#FFD34D" onclick="setSubtitleColorPref('#FFD34D')" aria-label="زرد سینمایی"></button>
+              <button type="button" class="color-dot" data-sub-color="#67E8F9" style="--dot:#67E8F9" onclick="setSubtitleColorPref('#67E8F9')" aria-label="فیروزه‌ای"></button>
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">بازخورد لمسی (لرزش)</div>
+              <div class="settings-sub">ویبره ظریف هنگام لمس تب‌ها و دکمه‌ها</div>
+            </div>
+            <button type="button" class="squish-switch" id="switchHaptics" role="switch" aria-checked="true" data-on aria-label="بازخورد لمسی">
+              <span class="squish-switch__track"><span class="squish-switch__thumb"></span></span>
+            </button>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">افکت‌های نوری و انیمیشن</div>
+              <div class="settings-sub">درخشش لبه‌ها و حرکت فنری رابط کاربری</div>
+            </div>
+            <button type="button" class="squish-switch" id="switchMotion" role="switch" aria-checked="true" data-on aria-label="افکت‌های نوری">
+              <span class="squish-switch__track"><span class="squish-switch__thumb"></span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 7 Engines Status Grid -->
+        <div class="settings-group-title">وضعیت ۷ دیتابیس سینمایی</div>
+        <div class="settings-card settings-card--list">
+          <div class="server-status-row">
+            <div class="status-dot cyan"></div>
+            <div class="status-name">الماس مووی (Almas Movie)</div>
+            <div class="status-ping">متصل • 4K</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot gold"></div>
+            <div class="status-name">مووی‌جوان (MovieJavan)</div>
+            <div class="status-ping">متصل • جامع</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot teal"></div>
+            <div class="status-name">فیلم‌جو (Filmju)</div>
+            <div class="status-ping">متصل • پروکسی پنل</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot rose"></div>
+            <div class="status-name">انیمه‌آن (AnimeON)</div>
+            <div class="status-ping">متصل • انیمه</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot green"></div>
+            <div class="status-name">بلبل‌جان (Bolboljan)</div>
+            <div class="status-ping">متصل • زیرنویس چسبیده</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot red"></div>
+            <div class="status-name">ElmasTV</div>
+            <div class="status-ping">متصل • ترکی و کره‌ای</div>
+          </div>
+          <div class="server-status-row">
+            <div class="status-dot violet" id="mbStatusDot"></div>
+            <div class="status-name">MovieBox</div>
+            <div class="status-ping" id="mbStatusPing">وابسته به توکن پنل</div>
+          </div>
+        </div>
+
+        <!-- Cloud Sync (Android <-> Windows via panel.netvds.ir KV) -->
+        <div class="settings-group-title">همگام‌سازی ابری (گوشی ⇄ ویندوز)</div>
+        <div class="settings-card settings-card--list">
+          <div class="cloud-sync-box" id="cloudSyncBox">
+            <div class="settings-row" style="padding:0;">
+              <div>
+                <div class="settings-label">کد همگام‌سازی اختصاصی</div>
+                <div class="settings-sub" id="cloudSyncStatus">لیست نشان‌شده‌ها و «ادامه تماشا» را بین گوشی و ویندوز خودکار همگام کنید</div>
+              </div>
+              <button type="button" class="sync-code-pill" id="cloudSyncCodePill" onclick="copyCloudSyncCode()" style="display:none;" title="کپی کد">------</button>
+            </div>
+            <div class="sync-input-row" id="cloudSyncDisconnectedRow">
+              <input type="text" id="cloudSyncInput" class="sync-code-input" maxlength="10" placeholder="کد ۶ رقمی دستگاه دیگر..." dir="ltr" autocomplete="off">
+              <button type="button" class="settings-btn" onclick="cloudSyncConnect()">اتصال</button>
+              <button type="button" class="settings-btn primary-gold" onclick="cloudSyncCreate()">ساخت کد</button>
+            </div>
+            <div class="sync-connected-actions" id="cloudSyncConnectedRow" style="display:none;">
+              <button type="button" class="settings-btn primary-gold" onclick="cloudSyncNow(false)">همگام‌سازی الان</button>
+              <button type="button" class="settings-btn" onclick="copyCloudSyncCode()">کپی کد</button>
+              <button type="button" class="settings-btn danger" onclick="cloudSyncDisconnect()">قطع اتصال</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage & Backup Management -->
+        <div class="settings-group-title">بکاپ، بازیابی و حافظه</div>
+        <div class="settings-card settings-card--list">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">بکاپ علاقه‌مندی‌ها و تاریخچه</div>
+              <div class="settings-sub">ذخیره یا بازیابی فایل JSON برای انتقال بین دستگاه‌ها</div>
+            </div>
+            <div class="backup-btn-group">
+              <button type="button" class="settings-btn" onclick="exportAppBackup()">بکاپ</button>
+              <label class="settings-btn" style="cursor:pointer;">
+                بازیابی
+                <input type="file" id="importBackupInput" accept=".json,application/json" onchange="importAppBackup(this)" style="display:none;">
+              </label>
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">پاک‌سازی کش و داده‌های محلی</div>
+              <div class="settings-sub">حذف کش فید، تاریخچه و تازه‌سازی کامل</div>
+            </div>
+            <button class="settings-btn danger" onclick="clearAllAppData()">پاک‌سازی</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FARSIFY FLOATING GLASS BOTTOM DOCK -->
+  <nav class="bottom-nav" aria-label="ناوبری اصلی">
+    <span class="bottom-nav-indicator" id="navDockIndicator" aria-hidden="true"></span>
+    <button class="nav-item active" data-nav="home" onclick="switchNav('home')">
+      <span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+      <span class="nav-label">خانه</span>
+    </button>
+    <button class="nav-item" data-nav="search" onclick="switchNav('search')">
+      <span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+      <span class="nav-label">جستجو</span>
+    </button>
+    <button class="nav-item" data-nav="history" onclick="switchNav('history')">
+      <span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+      <span class="nav-label">سوابق</span>
+    </button>
+    <button class="nav-item" data-nav="watchlist" onclick="switchNav('watchlist')">
+      <span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+      <span class="nav-label">نشان‌ها</span>
+    </button>
+    <button class="nav-item" data-nav="settings" onclick="switchNav('settings')">
+      <span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
+      <span class="nav-label">تنظیمات</span>
+    </button>
+  </nav>
+
+  <!-- DETAILS SHEET MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeDetails()"></div>
+  <div class="details-sheet" id="detailsSheet" role="dialog" aria-modal="true">
+    <div class="details-handle" aria-hidden="true"><span></span></div>
+    <div class="details-hero">
+      <img class="details-hero-img" id="detHeroImg" alt="" onerror="handleDetailsImageFallback(this)" />
+      <div class="details-hero-gradient"></div>
+      <button class="details-close-btn" onclick="closeDetails()" aria-label="بستن">
+        <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="details-content">
+      <div class="details-top-row">
+        <img class="details-poster" id="detPoster" alt="" onerror="handleDetailsImageFallback(this)" />
+        <div class="details-info-box">
+          <div class="details-title" id="detTitle">نام اثر</div>
+          <div class="details-en-title" id="detEnTitle">English Title</div>
+          <div class="details-badges" id="detBadgesBox"></div>
+        </div>
+      </div>
+
+      <!-- Movie Actions Row (Hidden for Series) -->
+      <div class="action-grid" id="movieActionRow">
+        <button class="action-btn btn-play-hero btn-specular" id="btnPlayHero">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20" fill="currentColor" stroke="none"/></svg>
+          <span>تماشای آنلاین فیلم</span>
+        </button>
+        <button class="action-btn btn-external" onclick="playExternal()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>پلیر جانبی</span>
+        </button>
+        <button class="action-btn btn-download" onclick="downloadCurrent()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>دانلود مستقیم</span>
+        </button>
+        <button class="action-btn btn-watchlist-pop" id="btnWatchlist" onclick="toggleWatchlist()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>نشان کردن</span>
+        </button>
+        <button class="action-btn" onclick="shareCurrent()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>اشتراک‌گذاری</span>
+        </button>
+      </div>
+
+      <!-- Series Quick Utility Row (Watchlist & Share for Series) -->
+      <div class="series-utility-row" id="seriesUtilityRow" style="display:none;">
+        <button class="action-btn btn-watchlist-pop" id="btnSeriesWatchlist" onclick="toggleWatchlist()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>نشان کردن</span>
+        </button>
+        <button class="action-btn" onclick="shareCurrent()">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>اشتراک‌گذاری</span>
+        </button>
+      </div>
+
+      <div class="details-desc" id="detDesc">در حال دریافت خلاصه داستان...</div>
+
+      <!-- Series Episodes Section -->
+      <div id="seriesSection" style="display:none; margin-bottom: 20px;">
+        <div class="qualities-sec-title">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+          <span>انتخاب فصل و قسمت</span>
+        </div>
+        <div class="season-tabs" id="seasonTabs"></div>
+        <div class="episodes-grid" id="episodesGrid"></div>
+
+        <!-- Selected Episode Action Panel -->
+        <div class="episode-action-box" id="episodeActionBox" style="display:none;">
+          <div class="ep-action-header">
+            <div class="ep-action-title" id="epActionTitle">قسمت ۱</div>
+            <div class="ep-action-sub" id="epActionSub">کیفیت 1080p</div>
+          </div>
+          <div class="ep-action-btns">
+            <button class="action-btn btn-play-hero btn-specular" onclick="playSelectedEpisode()">
+              <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20" fill="currentColor" stroke="none"/></svg>
+              <span>پخش آنلاین این قسمت</span>
+            </button>
+            <button class="action-btn btn-external" onclick="playSelectedExternal()">
+              <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <span>پلیر جانبی</span>
+            </button>
+            <button class="action-btn btn-download" onclick="downloadSelectedEpisode()">
+              <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>دانلود مستقیم</span>
+            </button>
+            <button class="action-btn" onclick="copyEpisodeLink()">
+              <svg class="icon-svg" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>کپی لینک</span>
+            </button>
+            <button class="action-btn btn-next-ep" id="btnDetailsNextEp" onclick="playNextEpisodeFromDetails()" style="display:none;">
+              <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              <span id="btnDetailsNextEpLabel">قسمت بعدی</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Movie Qualities List -->
+      <div class="qualities-sec-title" id="qualitiesSecTitle">
+        <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span>کیفیت‌های پخش و دانلود</span>
+      </div>
+      <div id="qualitiesList"></div>
+
+      <!-- Similar / Recommended Section -->
+      <div class="similar-section" id="similarSection" style="display:none;">
+        <div class="qualities-sec-title" style="margin-top: 24px;">آثار مشابه و پیشنهادی</div>
+        <div class="similar-scroll" id="similarScroll"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CINEMA PLAYER OVERLAY (FARSIFY × NOIR GOLD, WINDOWS & WEBVIEW) -->
+  <div class="player-modal" id="playerModal">
+    <!-- 6CH Surround / Unsupported Audio Codec Notice -->
+    <div id="player6ChNotice" class="player-6ch-notice" style="display:none;">
+      <div class="notice-text">
+        <span class="notice-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span id="playerAudioNoticeMsg"><strong>صدای ۶ کاناله (۵.۱):</strong> در صورت کم بودن صدای دیالوگ، از پخش در VLC استفاده کنید.</span>
+      </div>
+      <button class="btn-notice-vlc" onclick="playCurrentInVlc()">
+        <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
+        <span>پخش در VLC</span>
+      </button>
+      <button class="btn-notice-close" onclick="document.getElementById('player6ChNotice').style.display='none'" aria-label="بستن">
+        <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Buffering Farsify Lattice Loader Overlay -->
+    <div class="player-buffer-overlay" id="playerBufferOverlay" style="display:none;">
+      <div class="player-buffer-stack">
+        <div class="lattice-loader lattice-loader--md" data-status="working" data-glow="true">
+          <span class="lattice-loader__grid" aria-hidden="true">
+            <span class="lattice-loader__layer lattice-loader__run">
+              <span class="lattice-loader__cell" style="animation-delay:0ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:96ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:192ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:672ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:768ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:288ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:576ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:480ms"></span>
+              <span class="lattice-loader__cell" style="animation-delay:384ms"></span>
+            </span>
+          </span>
+          <span class="lattice-loader__label"><span class="lattice-loader__text" id="playerBufferText" data-active="true">در حال بافرینگ...</span></span>
+        </div>
+        <button class="player-slow-vlc-btn" id="playerSlowVlcBtn" onclick="playCurrentInVlc()" style="display:none;">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
+          <span>شروع پخش کند است؟ باز کردن فوری در VLC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Playback Error / Unsupported Codec Fallback Card -->
+    <div class="player-error-overlay" id="playerErrorOverlay" style="display:none;">
+      <div class="player-error-card">
+        <div class="player-error-icon">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div class="player-error-title" id="playerErrorTitle">پخش در پلیر داخلی ممکن نیست</div>
+        <div class="player-error-desc" id="playerErrorDesc">این فایل احتمالاً از کدک H.265/MKV یا صدای 5.1/AC3 استفاده می‌کند که در VLC بدون مشکل پخش می‌شود.</div>
+        <div class="player-error-actions">
+          <button class="player-err-btn" onclick="retryCurrentVideo()">تلاش مجدد</button>
+          <button class="player-err-btn player-err-btn--vlc" onclick="playCurrentInVlc()">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
+            <span>پخش در VLC</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auto-Next Episode 5-Second Countdown Overlay -->
+    <div class="auto-next-overlay" id="autoNextOverlay" style="display:none;">
+      <div class="auto-next-card">
+        <div class="auto-next-badge">پخش خودکار قسمت بعدی</div>
+        <div class="auto-next-title" id="autoNextTitle">قسمت بعدی</div>
+        <div class="auto-next-sub">پخش خودکار تا <strong id="autoNextCountdown">۵</strong> ثانیه دیگر...</div>
+        <div class="auto-next-actions">
+          <button class="player-err-btn" onclick="cancelAutoNextCountdown()">لغو</button>
+          <button class="player-err-btn player-err-btn--vlc" onclick="playNextEpisodeNow()">پخش الان</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lock Mode Floating Unlock Pill -->
+    <button class="player-unlock-pill" id="playerUnlockBtn" onclick="togglePlayerLock()" style="display:none;">
+      <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>لمس برای باز کردن قفل</span>
+    </button>
+
+    <div class="touch-zones-container">
+      <div class="touch-zone left" id="touchZoneLeft" onclick="handleTouchZone('left', event)"></div>
+      <div class="touch-zone center" id="touchZoneCenter" onclick="handleTouchZone('center', event)"></div>
+      <div class="touch-zone right" id="touchZoneRight" onclick="handleTouchZone('right', event)"></div>
+    </div>
+
+    <!-- Double-Tap / Keyboard Seek Ripples -->
+    <div class="seek-ripple left" id="seekRippleLeft" style="display:none;">
+      <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span>۱۰- ثانیه</span>
+    </div>
+    <div class="seek-ripple right" id="seekRippleRight" style="display:none;">
+      <span>۱۰+ ثانیه</span>
+      <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </div>
+
+    <!-- Cinema Subtitle Renderer -->
+    <div class="player-subtitle-box" id="playerSubtitleBox" style="display:none;">
+      <span id="playerSubText"></span>
+    </div>
+
+    <!-- Top Floating Cinema Bar (LTR) -->
+    <div class="player-top-bar" id="playerTopBar">
+      <div class="player-top-left">
+        <button class="p-btn p-btn--circle" onclick="closePlayer()" title="بستن پلیر" aria-label="بستن">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </button>
+        <div class="p-title-wrap">
+          <div class="p-title" id="playerTitle">سینما پلاس</div>
+          <div class="p-subtitle" id="playerSubtitle">پخش با بالاترین کیفیت</div>
+        </div>
+      </div>
+
+      <div class="player-top-right">
+        <button class="p-btn p-btn--pill p-btn--next-ep" id="btnPlayerNextEp" onclick="playNextEpisode()" style="display:none;" title="پخش قسمت بعدی">
+          <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          <span>قسمت بعدی</span>
+        </button>
+        <button class="p-btn p-btn--pill" onclick="openSubModal()" title="تنظیمات زیرنویس (CC)">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h4M14 12h4M6 16h7M16 16h2"/></svg>
+          <span>زیرنویس</span>
+        </button>
+        <button class="p-btn p-btn--pill" onclick="openAudioModal()" title="تغییر صوت / کیفیت">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+          <span>صوت</span>
+        </button>
+        <button class="p-btn p-btn--pill" id="btnDialogueBoost" onclick="toggleDialogueBoost()" title="تقویت صدای دیالوگ">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          <span id="btnDialogueBoostLabel">تقویت صدا</span>
+        </button>
+        <button class="p-btn p-btn--pill p-btn--speed" onclick="togglePlayerSpeed()" id="btnSpeed" title="سرعت پخش">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <span id="btnSpeedLabel">1x</span>
+        </button>
+        <button class="p-btn p-btn--pill p-btn--sleep" onclick="cycleSleepTimer()" id="btnPlayerSleep" title="تایمر خواب">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span id="btnSleepLabel">تایمر</span>
+        </button>
+        <button class="p-btn p-btn--circle" id="btnPlayerFit" onclick="toggleVideoFit()" title="نسبت تصویر (Fit / Fill)">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 9h2v2M17 15h-2v-2"/></svg>
+        </button>
+        <button class="p-btn p-btn--circle" id="btnPlayerPip" onclick="togglePictureInPicture()" title="تصویر در تصویر (PiP)">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="12" y="11" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="p-btn p-btn--pill p-btn--vlc" onclick="playCurrentInVlc()" title="انتقال به VLC">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
+          <span>VLC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Transport Controls (Strict LTR: -10s | Play/Pause | +10s) -->
+    <div class="player-center-controls" id="playerCenterControls">
+      <button class="p-center-skip" onclick="seekRelative(-10)" title="۱۰ ثانیه عقب (←)">
+        <svg class="p-skip-svg" viewBox="0 0 36 36">
+          <path d="M18 7.5A10.5 10.5 0 1 1 8.8 13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M12.5 5.5 8.5 8.2 11.4 11.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="18" y="22" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="800" font-family="Inter, system-ui, sans-serif">10</text>
+        </svg>
+      </button>
+
+      <button class="p-center-play" id="playerCenterPlayBtn" onclick="togglePlayPause()" title="پخش / مکث (Space)">
+        <svg class="p-play-svg" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.6"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.6"/></svg>
+      </button>
+
+      <button class="p-center-skip" onclick="seekRelative(10)" title="۱۰ ثانیه جلو (→)">
+        <svg class="p-skip-svg" viewBox="0 0 36 36">
+          <path d="M18 7.5A10.5 10.5 0 1 0 27.2 13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M23.5 5.5 27.5 8.2 24.6 11.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="18" y="22" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="800" font-family="Inter, system-ui, sans-serif">10</text>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Bottom Floating Farsify Glass Control Dock (Strict LTR) -->
+    <div class="player-bottom-bar" id="playerBottomBar">
+      <div class="p-scrub-row">
+        <span class="p-time" id="playerCurrentTime">00:00</span>
+        <div class="p-slider-container" id="playerSliderWrap">
+          <div class="p-buffer-track"><div class="p-buffer-fill" id="playerBufferedBar"></div></div>
+          <input type="range" class="p-slider" id="playerSlider" min="0" max="100" value="0" step="0.05" oninput="handleSliderInput(this.value)" onchange="handleSliderChange(this.value)" />
+          <div class="p-seek-tooltip" id="playerSeekTooltip">00:00</div>
+        </div>
+        <span class="p-time p-time--dur" id="playerDuration">00:00</span>
+      </div>
+
+      <div class="p-bottom-actions">
+        <div class="p-bottom-left">
+          <button class="p-btn p-btn--circle p-btn--sm" id="btnPlayerMute" onclick="togglePlayerMute()" title="صدا / بی‌صدا (M)">
+            <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <input type="range" class="p-vol-slider" id="playerVolSlider" min="0" max="1" step="0.05" value="1" oninput="handleVolumeInput(this.value)" aria-label="حجم صدا" />
+        </div>
+        <div class="p-bottom-right">
+          <button class="p-btn p-btn--circle p-btn--sm" onclick="togglePlayerLock()" title="قفل کنترل‌ها">
+            <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+          <button class="p-btn p-btn--circle p-btn--sm p-fs-btn" id="btnPlayerFullscreen" onclick="toggleFullscreenMode()" title="تمام‌صفحه (F)">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <video class="player-video" id="mainVideoPlayer" playsinline preload="auto"></video>
+  </div>
+
+  <!-- PANEL MODAL (announcement / update / maintenance) -->
+  <div class="panel-modal-overlay" id="panelModal" style="display:none;">
+    <div class="panel-modal-card">
+      <div class="panel-modal-title" id="panelModalTitle"></div>
+      <div class="panel-modal-body" id="panelModalBody"></div>
+      <button class="panel-modal-primary btn-specular" id="panelModalPrimary" style="display:none;"></button>
+      <button class="panel-modal-dismiss" id="panelModalDismiss">بستن</button>
+    </div>
+  </div>
+
+  <!-- FARSIFY GLASS CONFIRM DIALOG -->
+  <div class="panel-modal-overlay confirm-overlay" id="farsifyConfirmModal" onclick="if(event.target===this) Farsify.closeConfirm(false)">
+    <div class="panel-modal-card confirm-modal-card">
+      <div class="panel-modal-title" id="confirmModalTitle">تأیید عملیات</div>
+      <div class="panel-modal-body" id="confirmModalBody"></div>
+      <div class="confirm-actions">
+        <button type="button" class="confirm-btn confirm-btn--cancel" id="confirmModalCancel">انصراف</button>
+        <button type="button" class="confirm-btn confirm-btn--ok" id="confirmModalOk">تأیید</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtitle Config Sheet Modal -->
+  <div class="sub-sheet" id="subModal">
+    <div class="sub-sheet-header">
+      <div class="sub-sheet-title"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> تنظیمات زیرنویس فارسی</div>
+      <button class="sub-close-btn" onclick="closeSubModal()" aria-label="بستن">
+        <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sub-sheet-body">
+      <label class="sub-file-label">
+        بارگذاری فایل زیرنویس از حافظه گوشی (SRT / VTT)
+        <input type="file" id="subFileInput" accept=".srt,.vtt,.txt" onchange="handleSubtitleFile(this)" style="display:none;">
+      </label>
+
+      <div class="sub-input-row" style="margin-top: 10px;">
+        <input type="text" id="subUrlInput" class="sub-input-text" placeholder="یا لینک دانلود مستقیم فایل SRT را وارد کنید...">
+        <button class="sub-action-btn" onclick="loadSubFromUrl()">دانلود</button>
+      </div>
+
+      <div class="sub-sync-row">
+        <span>هماهنگی زمانی (سینک):</span>
+        <div class="sub-sync-btns">
+          <button class="sync-btn" onclick="adjustSubOffset(-0.5)">۰.۵- ثانیه</button>
+          <button type="button" id="subOffsetVal" class="sub-offset-val" onclick="resetSubOffset()" title="بازگشت به صفر">0.0s</button>
+          <button class="sync-btn" onclick="adjustSubOffset(0.5)">۰.۵+ ثانیه</button>
+        </div>
+      </div>
+
+      <button type="button" class="sub-search-btn" onclick="searchPersianSubtitles()">
+        <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>جستجوی آنلاین زیرنویس فارسی این فیلم</span>
+      </button>
+
+      <div class="sub-sync-row">
+        <span>اندازه فونت زیرنویس:</span>
+        <div class="sub-sync-btns">
+          <button class="sync-btn" data-sub-size="sm" onclick="setSubtitleSizePref('sm')">کوچک</button>
+          <button class="sync-btn active" data-sub-size="md" onclick="setSubtitleSizePref('md')">متوسط</button>
+          <button class="sync-btn" data-sub-size="lg" onclick="setSubtitleSizePref('lg')">بزرگ</button>
+        </div>
+      </div>
+
+      <div class="sub-sync-row">
+        <span>رنگ متن زیرنویس:</span>
+        <div class="sub-color-dots">
+          <button type="button" class="color-dot active" data-sub-color="#FFFFFF" style="--dot:#FFFFFF" onclick="setSubtitleColorPref('#FFFFFF')" aria-label="سفید"></button>
+          <button type="button" class="color-dot" data-sub-color="#FFD34D" style="--dot:#FFD34D" onclick="setSubtitleColorPref('#FFD34D')" aria-label="زرد سینمایی"></button>
+          <button type="button" class="color-dot" data-sub-color="#67E8F9" style="--dot:#67E8F9" onclick="setSubtitleColorPref('#67E8F9')" aria-label="فیروزه‌ای"></button>
+        </div>
+      </div>
+
+      <button class="sub-disable-btn" onclick="disableSubtitles()">غیرفعال کردن زیرنویس</button>
+    </div>
+  </div>
+
+  <!-- Audio Track Selector Sheet Modal -->
+  <div class="sub-sheet" id="audioModal">
+    <div class="sub-sheet-header">
+      <div class="sub-sheet-title"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> تغییر زبان و صوت پخش</div>
+      <button class="sub-close-btn" onclick="closeAudioModal()" aria-label="بستن">
+        <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sub-sheet-body" id="audioTrackList">
+      <div style="text-align:center; color:var(--text-sub); padding:16px;">در حال بررسی زبان‌ها و کیفیت‌های صوتی...</div>
+    </div>
+  </div>
+
+  <script src="farsify-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
