@@ -1120,6 +1120,17 @@
     </div>
   </div>
 
+  <!-- PWA Add-to-Home-Screen Install Banner (Only shown in browser PWA when not installed) -->
+  <div class="pwa-install-banner" id="pwaInstallBanner" style="display:none;">
+    <div class="pwa-inst-icon">📲</div>
+    <div class="pwa-inst-body">
+      <div class="pwa-inst-title" id="pwaInstTitle">افزودن سینما پلاس به صفحه اصلی</div>
+      <div class="pwa-inst-sub" id="pwaInstSub">یک‌بار نصب کن تا دفعه بعد بدون فیلترشکن و آنی باز شود</div>
+    </div>
+    <button type="button" class="pwa-inst-btn" id="pwaInstActionBtn" onclick="triggerPwaInstall()">نصب سریع</button>
+    <button type="button" class="pwa-inst-close" onclick="dismissPwaInstallBanner()" aria-label="بستن">×</button>
+  </div>
+
   <!-- 4-Digit PIN Lock Screen -->
   <div class="pin-lock-screen" id="pinLockScreen" style="display:none;">
     <div class="pin-lock-card">

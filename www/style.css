@@ -4844,3 +4844,91 @@ html[data-reduced-motion="true"] .movie-card {
 :root[data-theme="light"] .inline-ad-sub {
   color: #475569;
 }
+
+/* PWA Add-to-Home-Screen Floating Prompt Banner */
+.pwa-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  z-index: 950;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(12, 17, 30, 0.96);
+  border: 1px solid rgba(245, 179, 1, 0.48);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+}
+
+.pwa-inst-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(245, 179, 1, 0.16);
+  border: 1px solid rgba(245, 179, 1, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.pwa-inst-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-inst-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #FFD34D;
+}
+
+.pwa-inst-sub {
+  font-size: 11px;
+  color: #E2E8F0;
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.pwa-inst-btn {
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: none;
+  background: linear-gradient(135deg, #F5B301, #FFD34D);
+  color: #1A1300;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pwa-inst-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #CBD5E1;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+:root[data-theme="light"] .pwa-install-banner {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(217, 142, 4, 0.45);
+}
+
+:root[data-theme="light"] .pwa-inst-title {
+  color: #B45309;
+}
+
+:root[data-theme="light"] .pwa-inst-sub {
+  color: #334155;
+}

@@ -4930,6 +4930,80 @@ function pinKeyPress(digit) {
   }
 }
 
+let deferredPwaPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  maybeShowPwaInstallBanner();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPwaPrompt = null;
+  const b = document.getElementById('pwaInstallBanner');
+  if (b) b.style.display = 'none';
+  if (window.Farsify) Farsify.toast('سینما پلاس به صفحه اصلی اضافه شد', 'از دفعه بعد بدون فیلترشکن باز کنید', 'success', 3200);
+});
+
+function isPwaStandalone() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function maybeShowPwaInstallBanner() {
+  const isPwa = !!(window.__CP_PWA_MODE || location.pathname.startsWith('/app'));
+  if (!isPwa || window.AndroidBridge || isPwaStandalone()) return;
+  const dismissedUntil = parseInt(localStorage.getItem('cp_pwa_prompt_dismiss') || '0', 10);
+  if (Date.now() < dismissedUntil) return;
+
+  const banner = document.getElementById('pwaInstallBanner');
+  const titleEl = document.getElementById('pwaInstTitle');
+  const subEl = document.getElementById('pwaInstSub');
+  const actionBtn = document.getElementById('pwaInstActionBtn');
+  if (!banner) return;
+
+  const ua = navigator.userAgent || '';
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  if (deferredPwaPrompt) {
+    if (titleEl) titleEl.textContent = 'افزودن سینما پلاس به صفحه اصلی';
+    if (subEl) subEl.textContent = 'یک‌بار نصب کن تا دفعه بعد بدون فیلترشکن و آنی باز شود';
+    if (actionBtn) { actionBtn.style.display = 'inline-flex'; actionBtn.textContent = 'نصب سریع'; }
+    banner.style.display = 'flex';
+  } else if (isIos) {
+    if (titleEl) titleEl.textContent = 'نصب روی صفحه اصلی آیفون (حالت آفلاین)';
+    if (subEl) subEl.textContent = 'دکمه اشتراک‌گذاری (Share ⬆️) پایین Safari را بزنید و «Add to Home Screen» را انتخاب کنید تا بدون فیلترشکن باز شود.';
+    if (actionBtn) actionBtn.style.display = 'none';
+    banner.style.display = 'flex';
+  } else {
+    if (titleEl) titleEl.textContent = 'افزودن سینما پلاس به صفحه اصلی';
+    if (subEl) subEl.textContent = 'از منوی مرورگر گزینه «Add to Home screen / نصب برنامه» را بزنید تا حالت آفلاین بدون فیلترشکن فعال شود.';
+    if (actionBtn) actionBtn.style.display = 'none';
+    banner.style.display = 'flex';
+  }
+}
+
+async function triggerPwaInstall() {
+  if (!deferredPwaPrompt) {
+    dismissPwaInstallBanner();
+    return;
+  }
+  try {
+    deferredPwaPrompt.prompt();
+    const res = await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+    if (res && res.outcome === 'accepted') {
+      const b = document.getElementById('pwaInstallBanner');
+      if (b) b.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+function dismissPwaInstallBanner() {
+  const b = document.getElementById('pwaInstallBanner');
+  if (b) b.style.display = 'none';
+  localStorage.setItem('cp_pwa_prompt_dismiss', String(Date.now() + 3 * 86400 * 1000));
+}
+
 function initPwaOfflineBadge() {
   const isPwa = !!(window.__CP_PWA_MODE || location.pathname.startsWith('/app'));
   const row = document.getElementById('pwaOfflineRow');
@@ -4937,6 +5011,9 @@ function initPwaOfflineBadge() {
   if (isPwa && row && div) {
     row.style.display = 'flex';
     div.style.display = 'block';
+  }
+  if (isPwa) {
+    setTimeout(maybeShowPwaInstallBanner, 1800);
   }
 }
 
