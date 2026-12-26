@@ -357,13 +357,13 @@ const API_CONFIG = {
   },
   moviejavan: {
     direct: 'http://31.214.173.222/playstore/rest-api/v100',
-    edge: 'https://movie.netvds.ir/api',
-    fallback: 'https://c.q6v.ir/moviejavan/api'
+    edge: 'https://cinemaplus-proxy.global.ssl.fastly.net/mj',
+    fallback: 'https://cinemaplus-proxy.global.ssl.fastly.net/mj-direct'
   },
   animeon: {
     direct: 'http://31.214.173.222/playstore/rest-api/v100',
-    edge: 'https://anime.netvds.ir/api',
-    fallback: 'https://c.q6v.ir/animeon/api'
+    edge: 'https://cinemaplus-proxy.global.ssl.fastly.net/ao',
+    fallback: 'https://cinemaplus-proxy.global.ssl.fastly.net/mj-direct'
   },
   bolboljan: {
     direct: 'https://seo2024.ir/wp-json/mapi/v1',
@@ -775,8 +775,7 @@ function fixImageUrl(url, source = 'moviejavan') {
   if (u.includes('/playstore/') || u.includes('/kids2/')) {
     const p = u.includes('/playstore/') ? u.slice(u.indexOf('/playstore/')) : u.slice(u.indexOf('/kids2/'));
     const cleanP = p.split('?')[0];
-    const hub = (source === 'animeon') ? 'animeon' : 'moviejavan';
-    return `https://c.q6v.ir/${hub}/api/img?p=${encodeURIComponent(cleanP)}`;
+    return `https://cinemaplus-proxy.global.ssl.fastly.net/img${cleanP}`;
   }
 
   // Almas Movie images
@@ -797,12 +796,13 @@ function handleImageFallback(img, source) {
     img.dataset.step = '1';
     const subP = extractUploadPath(img.src);
     if (subP) {
-      if (img.src.includes('c.q6v.ir')) {
-        img.src = 'http://31.214.173.76' + subP;
+      if (img.src.includes('fastly.net')) {
+        img.src = (location.protocol === 'https:' && !window.AndroidBridge)
+          ? `/app/img?p=${encodeURIComponent(subP)}`
+          : ('http://31.214.173.76' + subP);
         return;
       } else {
-        const hub = (source === 'animeon') ? 'animeon' : 'moviejavan';
-        img.src = `https://c.q6v.ir/${hub}/api/img?p=${encodeURIComponent(subP)}`;
+        img.src = `https://cinemaplus-proxy.global.ssl.fastly.net/img${subP}`;
         return;
       }
     }
@@ -816,12 +816,13 @@ function handleDetailsImageFallback(img) {
     img.dataset.step = '1';
     const subP = extractUploadPath(img.src);
     if (subP) {
-      if (img.src.includes('c.q6v.ir')) {
-        img.src = 'http://31.214.173.76' + subP;
+      if (img.src.includes('fastly.net')) {
+        img.src = (location.protocol === 'https:' && !window.AndroidBridge)
+          ? `/app/img?p=${encodeURIComponent(subP)}`
+          : ('http://31.214.173.76' + subP);
         return;
       } else {
-        const hub = (currentDetailItem?.source === 'animeon') ? 'animeon' : 'moviejavan';
-        img.src = `https://c.q6v.ir/${hub}/api/img?p=${encodeURIComponent(subP)}`;
+        img.src = `https://cinemaplus-proxy.global.ssl.fastly.net/img${subP}`;
         return;
       }
     }
@@ -1107,7 +1108,7 @@ async function loadHubFeed(reset = false) {
         const directUrl = `${API_CONFIG.animeon.direct}/search?genre_id=80&type=movie`;
         const [mRes, sRes] = await Promise.all([
           smartFetch(`${API_CONFIG.animeon.direct}/search?genre_id=80&type=movie`, MJ_HEADERS, `${API_CONFIG.animeon.edge}/home`),
-          smartFetch(`${API_CONFIG.animeon.direct}/search?genre_id=80&type=tvseries`, MJ_HEADERS)
+          smartFetch(`${API_CONFIG.animeon.direct}/search?genre_id=80&type=tvseries`, MJ_HEADERS, `${API_CONFIG.animeon.edge}/home-series`)
         ]);
         const raw = [...(mRes?.movie || mRes?.anime_movies || []), ...(sRes?.tvseries || mRes?.anime_series || [])];
         newItems = raw.map(it => ({
@@ -1134,7 +1135,7 @@ async function loadHubFeed(reset = false) {
           sourceName: 'انیمه‌آن'
         }));
       } else if (currentGenre === 'series') {
-        const res = await smartFetch(`${API_CONFIG.animeon.direct}/search?genre_id=80&type=tvseries`, MJ_HEADERS, `${API_CONFIG.animeon.edge}/home`);
+        const res = await smartFetch(`${API_CONFIG.animeon.direct}/search?genre_id=80&type=tvseries`, MJ_HEADERS, `${API_CONFIG.animeon.edge}/home-series`);
         const raw = res?.tvseries || res?.anime_series || [];
         newItems = raw.map(it => ({
           id: it.videos_id || it.id,
