@@ -2160,19 +2160,25 @@ function renderMovieQualities(detail) {
   container.innerHTML = qualities.map((q, idx) => {
     const qInfo = formatQualityLabel(q.quality, q.url);
     const subParts = [q.size, q.subtitle_url ? 'دارای زیرنویس فارسی' : '', qInfo.note].filter(Boolean);
+    const useIosAnchor = isIosDevice() && !window.AndroidBridge;
+    const iosVlcHref = useIosAnchor ? escapeHtmlAttr(buildIosVlcUrl(q.url, q.subtitle_url || '')) : '#';
+    const iosTarget = useIosAnchor && isIosStandalonePwa() ? ' target="_blank" rel="noopener"' : '';
+    const vlcBtnHtml = useIosAnchor
+      ? `<a class="q-btn vlc" href="${iosVlcHref}"${iosTarget} onclick="return onIosQualityVlcTap(${idx})" title="پخش در VLC با صدای فراگیر">VLC</a>`
+      : `<button class="q-btn vlc" onclick="playQualityVlc(${idx})" title="پخش در VLC با صدای فراگیر">VLC</button>`;
     return `
       <div class="quality-card ${qInfo.is6CH ? 'is-6ch' : ''}">
         <div class="q-left">
           <div class="q-title">
-            <span>${q.quality}</span>
+            <span>${escapeHtmlAttr(q.quality)}</span>
             <span class="q-audio-badge ${qInfo.badgeClass}">${qInfo.badge}</span>
           </div>
-          ${subParts.length ? `<div class="q-sub">${subParts.join(' • ')}</div>` : ''}
+          ${subParts.length ? `<div class="q-sub">${subParts.map(escapeHtmlAttr).join(' • ')}</div>` : ''}
         </div>
         <div class="q-btns">
-          <button class="q-btn primary" onclick="playVideo('${q.url}', '${detail.title}', 0, '${q.quality}', '${q.subtitle_url || ''}', ${qInfo.is6CH})"><svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg><span>پخش</span></button>
-          <button class="q-btn vlc" onclick="playExternalWithUrl('${q.url}', '${detail.title}', '${q.subtitle_url || ''}')" title="پخش در VLC با صدای فراگیر">VLC</button>
-          <button class="q-btn" onclick="startDownload('${q.url}', '${detail.title}')" aria-label="دانلود"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button class="q-btn primary" onclick="playQualityItem(${idx})"><svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg><span>پخش</span></button>
+          ${vlcBtnHtml}
+          <button class="q-btn" onclick="downloadQualityItem(${idx})" aria-label="دانلود"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
         </div>
       </div>
     `;
@@ -2197,47 +2203,266 @@ function isIosDevice() {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+function isIosStandalonePwa() {
+  return isIosDevice() && (window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)')?.matches === true);
+}
+
+function resolveAbsoluteUrl(rawUrl) {
+  if (!rawUrl) return '';
+  try {
+    return new URL(String(rawUrl), window.location.href).href;
+  } catch (e) {
+    return String(rawUrl);
+  }
+}
+
 function buildIosVlcUrl(url, subtitleUrl = '') {
-  let u = `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(url)}`;
-  if (subtitleUrl && /^https?:\/\//i.test(subtitleUrl)) {
-    u += `&sub=${encodeURIComponent(subtitleUrl)}`;
+  const absUrl = resolveAbsoluteUrl(url);
+  if (!absUrl) return '#';
+  let u = `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(absUrl)}`;
+  const absSub = subtitleUrl ? resolveAbsoluteUrl(subtitleUrl) : '';
+  if (absSub && /^https?:\/\//i.test(absSub)) {
+    u += `&sub=${encodeURIComponent(absSub)}`;
   }
   return u;
 }
 
+function buildIosVlcSimpleUrl(url) {
+  const absUrl = resolveAbsoluteUrl(url);
+  return absUrl ? `vlc://${absUrl}` : '#';
+}
+
+function buildIosInfuseUrl(url) {
+  const absUrl = resolveAbsoluteUrl(url);
+  return absUrl ? `infuse://x-callback-url/play?url=${encodeURIComponent(absUrl)}` : '#';
+}
+
+function copyTextSilently(text) {
+  if (!text) return;
+  try {
+    if (window.AndroidBridge?.copyToClipboard) {
+      window.AndroidBridge.copyToClipboard(text);
+      return;
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  } catch (e) {}
+}
+
+function scheduleIosVlcFallbackNotice(absUrl, appName = 'VLC') {
+  copyTextSilently(absUrl);
+  clearTimeout(window._cpIosDeepLinkTimer);
+  const onLeave = () => {
+    clearTimeout(window._cpIosDeepLinkTimer);
+    document.removeEventListener('visibilitychange', onLeave);
+    window.removeEventListener('pagehide', onLeave);
+  };
+  document.addEventListener('visibilitychange', onLeave);
+  window.addEventListener('pagehide', onLeave);
+  window._cpIosDeepLinkTimer = setTimeout(() => {
+    document.removeEventListener('visibilitychange', onLeave);
+    window.removeEventListener('pagehide', onLeave);
+    if (document.visibilityState === 'visible' && window.Farsify) {
+      Farsify.toast(
+        `اگر ${appName} باز نشد، مطمئن شوید روی آیفون نصب است`,
+        'لینک مستقیم ویدیو هم کپی شد تا در صورت نیاز دستی جای‌گذاری کنید',
+        'warning',
+        4200
+      );
+    }
+  }, 1600);
+}
+
+function triggerIosDeepLink(deepUrl, absUrl, appName = 'VLC') {
+  if (!deepUrl || deepUrl === '#') return;
+  scheduleIosVlcFallbackNotice(absUrl, appName);
+  const a = document.createElement('a');
+  a.href = deepUrl;
+  if (isIosStandalonePwa()) {
+    a.target = '_blank';
+    a.rel = 'noopener';
+  }
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 300);
+}
+
+function getActivePlaybackInfo() {
+  const video = document.getElementById('mainVideoPlayer');
+  const rawUrl = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || video?.getAttribute('src') || video?.src || '';
+  const url = resolveAbsoluteUrl(rawUrl);
+  const title = lastPlayedArgs?.title || activePlaybackMeta?.title || document.getElementById('playerTitle')?.textContent || currentDetailItem?.title || 'سینما پلاس';
+  const subRaw = lastPlayedArgs?.subtitleUrl || activePlaybackMeta?.subtitleUrl || currentDetailItem?.qualities?.[0]?.subtitle_url || '';
+  const sub = subRaw ? resolveAbsoluteUrl(subRaw) : '';
+  return { url, title, sub };
+}
+
+function syncPlayerVlcLinks(rawUrl, rawSub = '') {
+  const absUrl = resolveAbsoluteUrl(rawUrl);
+  const absSub = rawSub ? resolveAbsoluteUrl(rawSub) : '';
+  const iosWeb = isIosDevice() && !window.AndroidBridge;
+  const standalone = isIosStandalonePwa();
+  const vlcHref = iosWeb && absUrl ? buildIosVlcUrl(absUrl, absSub) : '#';
+  const vlcAltHref = iosWeb && absUrl ? buildIosVlcSimpleUrl(absUrl) : '#';
+  const infuseHref = iosWeb && absUrl ? buildIosInfuseUrl(absUrl) : '#';
+
+  const applyAnchor = (id, href) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute('href', href);
+    if (iosWeb && standalone && href !== '#') {
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener');
+    } else {
+      el.removeAttribute('target');
+      el.removeAttribute('rel');
+    }
+  };
+
+  applyAnchor('playerErrVlcBtn', vlcHref);
+  applyAnchor('btnPlayerTopVlc', vlcHref);
+  applyAnchor('playerSlowVlcBtn', vlcHref);
+  applyAnchor('btnNoticeVlc', vlcHref);
+  applyAnchor('playerErrInfuseBtn', infuseHref);
+  applyAnchor('playerErrVlcAltBtn', vlcAltHref);
+}
+
+function handleVlcAnchorClick(event) {
+  const { url, sub } = getActivePlaybackInfo();
+  if (!url) {
+    event?.preventDefault?.();
+    if (window.Farsify) Farsify.toast('لینک ویدیو آماده نیست', '', 'warning', 2000);
+    return false;
+  }
+  if (isIosDevice() && !window.AndroidBridge) {
+    syncPlayerVlcLinks(url, sub);
+    scheduleIosVlcFallbackNotice(url, 'VLC');
+    return true;
+  }
+  event?.preventDefault?.();
+  playCurrentInVlc();
+  return false;
+}
+
+function handleVlcAltAnchorClick(event) {
+  const { url, sub } = getActivePlaybackInfo();
+  if (!url) {
+    event?.preventDefault?.();
+    return false;
+  }
+  if (isIosDevice() && !window.AndroidBridge) {
+    syncPlayerVlcLinks(url, sub);
+    scheduleIosVlcFallbackNotice(url, 'VLC');
+    return true;
+  }
+  event?.preventDefault?.();
+  playCurrentInVlc();
+  return false;
+}
+
+function handleInfuseAnchorClick(event) {
+  const { url, sub } = getActivePlaybackInfo();
+  if (!url) {
+    event?.preventDefault?.();
+    return false;
+  }
+  if (isIosDevice() && !window.AndroidBridge) {
+    syncPlayerVlcLinks(url, sub);
+    scheduleIosVlcFallbackNotice(url, 'Infuse');
+    return true;
+  }
+  event?.preventDefault?.();
+  playCurrentInInfuse();
+  return false;
+}
+
+function playQualityItem(idx) {
+  const q = currentDetailItem?.qualities?.[idx];
+  if (!q || !q.url) return;
+  const qInfo = formatQualityLabel(q.quality, q.url);
+  playVideo(q.url, currentDetailItem.title, 0, q.quality, q.subtitle_url || '', qInfo.is6CH);
+}
+
+function playQualityVlc(idx) {
+  const q = currentDetailItem?.qualities?.[idx];
+  if (!q || !q.url) return;
+  playExternalWithUrl(q.url, currentDetailItem.title, q.subtitle_url || '');
+}
+
+function onIosQualityVlcTap(idx) {
+  const q = currentDetailItem?.qualities?.[idx];
+  if (!q || !q.url) return false;
+  const absUrl = resolveAbsoluteUrl(q.url);
+  if (absUrl && Date.now() - lastProgressSaveTs > 1500) {
+    saveProgress(0, 0, {
+      id: currentDetailItem?.id || absUrl,
+      title: currentDetailItem?.title || 'سینما پلاس',
+      source: currentDetailItem?.source || '',
+      type: currentDetailItem?.type || 'movie',
+      poster: currentDetailItem?.poster || '',
+      url: absUrl,
+      subtitleUrl: q.subtitle_url || ''
+    });
+    lastProgressSaveTs = Date.now();
+  }
+  scheduleIosVlcFallbackNotice(absUrl, 'VLC');
+  return true;
+}
+
+function downloadQualityItem(idx) {
+  const q = currentDetailItem?.qualities?.[idx];
+  if (!q || !q.url) return;
+  startDownload(q.url, currentDetailItem.title);
+}
+
 function playCurrentInInfuse() {
-  const url = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || '';
+  const { url } = getActivePlaybackInfo();
   if (!url) return;
-  window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(url)}`;
+  triggerIosDeepLink(buildIosInfuseUrl(url), url, 'Infuse');
 }
 
 function copyCurrentVideoLink() {
-  const url = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || '';
+  const { url } = getActivePlaybackInfo();
   if (!url) return;
-  if (window.AndroidBridge?.copyToClipboard) window.AndroidBridge.copyToClipboard(url);
-  else navigator.clipboard?.writeText(url).catch(() => {});
+  copyTextSilently(url);
   if (window.Farsify) Farsify.toast('لینک مستقیم ویدیو کپی شد', 'می‌توانید در VLC یا Infuse جای‌گذاری کنید', 'success', 2400);
 }
 
 function playExternalWithUrl(url, title, subtitleUrl = '') {
-  if (url && Date.now() - lastProgressSaveTs > 1500) {
+  const absUrl = resolveAbsoluteUrl(url);
+  const absSub = subtitleUrl ? resolveAbsoluteUrl(subtitleUrl) : '';
+  if (!absUrl) return;
+  if (Date.now() - lastProgressSaveTs > 1500) {
     saveProgress(0, 0, {
-      id: currentDetailItem?.id || url,
+      id: currentDetailItem?.id || absUrl,
       title: title || currentDetailItem?.title || 'سینما پلاس',
       source: currentDetailItem?.source || '',
       type: currentDetailItem?.type || 'movie',
       poster: currentDetailItem?.poster || '',
-      url,
-      subtitleUrl: subtitleUrl || ''
+      url: absUrl,
+      subtitleUrl: absSub
     });
     lastProgressSaveTs = Date.now();
   }
   if (window.AndroidBridge?.playExternal) {
-    window.AndroidBridge.playExternal(url, title, subtitleUrl);
+    window.AndroidBridge.playExternal(absUrl, title, absSub);
   } else if (isIosDevice()) {
-    window.location.href = buildIosVlcUrl(url, subtitleUrl);
+    triggerIosDeepLink(buildIosVlcUrl(absUrl, absSub), absUrl, 'VLC');
   } else {
-    window.open(url, '_blank');
+    copyTextSilently(absUrl);
+    if (window.Farsify) {
+      Farsify.toast('لینک مستقیم در حافظه کپی شد', 'در VLC گزینه Open Network Stream (Ctrl+N) را بزنید و پیست کنید', 'info', 3600);
+    }
   }
 }
 
@@ -2401,11 +2626,7 @@ function playSelectedExternal() {
   const url = selectedEpisode.url;
   const title = `${currentDetailItem.title} - قسمت ${selectedEpisode.number}`;
   const sub = selectedEpisode.subtitle_url || '';
-  if (window.AndroidBridge?.playExternal) {
-    window.AndroidBridge.playExternal(url, title, sub);
-  } else {
-    window.open(url, '_blank');
-  }
+  playExternalWithUrl(url, title, sub);
 }
 
 function downloadSelectedEpisode() {
@@ -2555,9 +2776,13 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
   const video = document.getElementById('mainVideoPlayer');
   const errOverlay = document.getElementById('playerErrorOverlay');
   const iosErrRow = document.getElementById('playerErrIosRow');
+  const iosErrHelper = document.getElementById('playerErrIosHelper');
   const errVlcLbl = document.getElementById('playerErrVlcLabel');
-  if (iosErrRow) iosErrRow.style.display = isIosDevice() ? 'grid' : 'none';
-  if (errVlcLbl) errVlcLbl.textContent = isIosDevice() ? 'پخش در VLC آیفون' : 'پخش در VLC';
+  const isIosWeb = isIosDevice() && !window.AndroidBridge;
+  if (iosErrRow) iosErrRow.style.display = isIosWeb ? 'grid' : 'none';
+  if (iosErrHelper) iosErrHelper.style.display = isIosWeb ? 'flex' : 'none';
+  if (errVlcLbl) errVlcLbl.textContent = isIosWeb ? 'پخش در VLC آیفون' : 'پخش در VLC';
+  syncPlayerVlcLinks(url, activePlaybackMeta.subtitleUrl || '');
   const slowBtn = document.getElementById('playerSlowVlcBtn');
   const nextEpBtn = document.getElementById('btnPlayerNextEp');
   if (errOverlay) errOverlay.style.display = 'none';
@@ -3602,6 +3827,8 @@ function switchAudioSource(url, label) {
   video.currentTime = curTime;
   video.play().catch(() => {});
   if (activePlaybackMeta) activePlaybackMeta.url = url;
+  if (lastPlayedArgs) lastPlayedArgs.url = url;
+  syncPlayerVlcLinks(url, activePlaybackMeta?.subtitleUrl || '');
   document.getElementById('playerSubtitle').textContent = label;
   closeAudioModal();
 }
@@ -3618,27 +3845,16 @@ function togglePlayerSpeed() {
 }
 
 function playCurrentInVlc() {
-  const video = document.getElementById('mainVideoPlayer');
-  const url = remuxState?.origUrl || lastPlayedArgs?.url || video.src;
-  const title = lastPlayedArgs?.title || document.getElementById('playerTitle').textContent;
-  const sub = lastPlayedArgs?.subtitleUrl || currentDetailItem?.qualities?.[0]?.subtitle_url || '';
+  const { url, title, sub } = getActivePlaybackInfo();
   if (!url) return;
-  if (window.AndroidBridge?.playExternal) {
-    window.AndroidBridge.playExternal(url, title, sub);
-  } else if (isIosDevice()) {
-    window.location.href = buildIosVlcUrl(url, sub);
-  } else {
-    window.open(url, '_blank');
-  }
+  playExternalWithUrl(url, title, sub);
 }
 
 function playExternal() {
   const qualities = currentDetailItem?.qualities || [];
-  if (qualities.length > 0 && window.AndroidBridge?.playExternal) {
+  if (qualities.length > 0) {
     const q = qualities[0];
-    window.AndroidBridge.playExternal(q.url, currentDetailItem.title, q.subtitle_url || '');
-  } else if (qualities.length > 0) {
-    window.open(qualities[0].url, '_blank');
+    playExternalWithUrl(q.url, currentDetailItem.title, q.subtitle_url || '');
   }
 }
 

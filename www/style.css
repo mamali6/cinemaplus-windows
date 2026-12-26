@@ -2863,6 +2863,7 @@ body.player-active .tst-stack {
 }
 
 .player-error-card {
+  position: relative;
   width: 100%;
   max-width: 390px;
   background: linear-gradient(170deg, #141927, #0A0D16);
@@ -2873,6 +2874,24 @@ body.player-active .tst-stack {
   text-align: center;
   direction: rtl;
 }
+
+.player-error-close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.player-error-close .icon-svg { width: 15px; height: 15px; }
 
 .player-error-icon {
   width: 48px;
@@ -2922,6 +2941,11 @@ body.player-active .tst-stack {
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
+}
+
+a.p-btn, a.q-btn, a.btn-notice-vlc, a.player-slow-vlc-btn {
+  text-decoration: none;
 }
 
 .player-err-btn--vlc {
@@ -3422,6 +3446,23 @@ body.player-active .tst-stack {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 8px;
+}
+
+.player-error-ios-helper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.player-error-ios-helper a {
+  color: var(--gold-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
 }
 
 .player-6ch-notice {

@@ -788,10 +788,10 @@
         <span class="notice-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
         <span id="playerAudioNoticeMsg"><strong>صدای ۶ کاناله (۵.۱):</strong> در صورت کم بودن صدای دیالوگ، از پخش در VLC استفاده کنید.</span>
       </div>
-      <button class="btn-notice-vlc" onclick="playCurrentInVlc()">
+      <a id="btnNoticeVlc" class="btn-notice-vlc" href="#" onclick="return handleVlcAnchorClick(event)">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
         <span>پخش در VLC</span>
-      </button>
+      </a>
       <button class="btn-notice-close" onclick="document.getElementById('player6ChNotice').style.display='none'" aria-label="بستن">
         <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -816,31 +816,39 @@
           </span>
           <span class="lattice-loader__label"><span class="lattice-loader__text" id="playerBufferText" data-active="true">در حال بافرینگ...</span></span>
         </div>
-        <button class="player-slow-vlc-btn" id="playerSlowVlcBtn" onclick="playCurrentInVlc()" style="display:none;">
+        <a class="player-slow-vlc-btn" id="playerSlowVlcBtn" href="#" onclick="return handleVlcAnchorClick(event)" style="display:none;">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
           <span>شروع پخش کند است؟ باز کردن فوری در VLC</span>
-        </button>
+        </a>
       </div>
     </div>
 
     <!-- Playback Error / Unsupported Codec Fallback Card -->
     <div class="player-error-overlay" id="playerErrorOverlay" style="display:none;">
       <div class="player-error-card">
+        <button type="button" class="player-error-close" onclick="closePlayer()" aria-label="بستن پلیر">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
         <div class="player-error-icon">
           <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </div>
         <div class="player-error-title" id="playerErrorTitle">پخش در پلیر داخلی ممکن نیست</div>
         <div class="player-error-desc" id="playerErrorDesc">این فایل احتمالاً از کدک H.265/MKV یا صدای 5.1/AC3 استفاده می‌کند که در VLC بدون مشکل پخش می‌شود.</div>
         <div class="player-error-actions">
-          <button class="player-err-btn" onclick="retryCurrentVideo()">تلاش مجدد</button>
-          <button class="player-err-btn player-err-btn--vlc" onclick="playCurrentInVlc()">
+          <button type="button" class="player-err-btn" onclick="retryCurrentVideo()">تلاش مجدد</button>
+          <a id="playerErrVlcBtn" class="player-err-btn player-err-btn--vlc" href="#" onclick="return handleVlcAnchorClick(event)">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
             <span id="playerErrVlcLabel">پخش در VLC</span>
-          </button>
+          </a>
         </div>
         <div class="player-error-ios-row" id="playerErrIosRow" style="display:none;">
-          <button class="player-err-btn" onclick="playCurrentInInfuse()">پخش در Infuse</button>
-          <button class="player-err-btn" onclick="copyCurrentVideoLink()">کپی لینک ویدیو</button>
+          <a id="playerErrInfuseBtn" class="player-err-btn" href="#" onclick="return handleInfuseAnchorClick(event)">پخش در Infuse</a>
+          <button type="button" class="player-err-btn" onclick="copyCurrentVideoLink()">کپی لینک ویدیو</button>
+        </div>
+        <div class="player-error-ios-helper" id="playerErrIosHelper" style="display:none;">
+          <a id="playerErrVlcAltBtn" href="#" onclick="return handleVlcAltAnchorClick(event)">روش جایگزین (vlc://)</a>
+          <span>•</span>
+          <a href="https://apps.apple.com/app/vlc-media-player/id650377962" target="_blank" rel="noopener">نصب VLC از App Store</a>
         </div>
       </div>
     </div>
@@ -947,10 +955,10 @@
         <button class="p-btn p-btn--circle" id="btnPlayerTvCast" onclick="castActiveVideoToTv()" title="پخش روی تلویزیون (QR)">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
         </button>
-        <button class="p-btn p-btn--pill p-btn--vlc" onclick="playCurrentInVlc()" title="انتقال به VLC">
+        <a id="btnPlayerTopVlc" class="p-btn p-btn--pill p-btn--vlc" href="#" onclick="return handleVlcAnchorClick(event)" title="انتقال به VLC">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
           <span>VLC</span>
-        </button>
+        </a>
       </div>
     </div>
 
