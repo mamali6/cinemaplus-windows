@@ -2780,12 +2780,13 @@ input, select, button {
 .player-modal {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   background: #030408;
   z-index: 100;
   display: none;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .player-modal.active { display: block; }
@@ -3089,9 +3090,12 @@ body.player-active .tst-stack {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: nowrap;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 
@@ -3383,13 +3387,41 @@ body.player-active .tst-stack {
   border: 2px solid var(--primary);
 }
 
-@media (max-width: 640px) {
-  .player-top-bar { padding: calc(10px + var(--safe-top)) 12px 24px 12px; }
+@media (max-width: 768px) {
+  .player-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 18px calc(12px + env(safe-area-inset-left, 0px));
+  }
+  .player-top-left {
+    width: 100%;
+    gap: 8px;
+  }
+  .player-top-right {
+    width: 100%;
+    max-width: 100%;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
   .p-btn--pill span { display: none; }
-  .p-btn--speed span, .p-btn--vlc span { display: inline; }
-  .p-btn--pill { padding: 0 10px; height: 34px; }
+  .p-btn--speed span, .p-btn--vlc span, .p-btn--next-ep span { display: inline; }
+  .p-btn--pill { padding: 0 9px; height: 32px; font-size: 11px; flex-shrink: 0; }
+  .p-btn--circle { width: 34px; height: 34px; flex-shrink: 0; }
   .p-vol-slider { display: none; }
-  .player-bottom-bar { left: 10px; right: 10px; padding: 10px 12px 8px 12px; }
+  .player-bottom-bar {
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px 8px 12px;
+  }
+}
+
+.player-error-ios-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .player-6ch-notice {
@@ -4948,12 +4980,36 @@ html[data-reduced-motion="true"] .movie-card {
   left: 50% !important;
   right: auto !important;
   bottom: auto !important;
-  width: 100dvh !important;
-  height: 100dvw !important;
-  width: 100vh !important;
-  height: 100vw !important;
+  width: var(--cp-vh, 100dvh) !important;
+  height: var(--cp-vw, 100dvw) !important;
   transform: translate(-50%, -50%) rotate(90deg) !important;
   transform-origin: center center !important;
+  overflow: hidden !important;
+}
+
+.player-modal.is-css-landscape .player-top-bar {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 10px calc(14px + env(safe-area-inset-bottom, 0px)) 16px calc(14px + env(safe-area-inset-top, 0px)) !important;
+}
+
+.player-modal.is-css-landscape .player-top-left {
+  width: auto !important;
+  flex: 1 1 35% !important;
+  min-width: 0 !important;
+}
+
+.player-modal.is-css-landscape .player-top-right {
+  width: auto !important;
+  flex: 0 1 65% !important;
+  max-width: 65% !important;
+}
+
+.player-modal.is-css-landscape .player-bottom-bar {
+  left: calc(14px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: 10px !important;
 }
 
 .player-modal.is-css-landscape .player-video {

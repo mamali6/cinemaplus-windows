@@ -2178,13 +2178,45 @@ function renderMovieQualities(detail) {
     `;
   }).join('');
 
-  // Prioritize non-6CH (stereo 2CH) for default hero play button so phone speaker has clear dialogue!
-  const preferred = qualities.find(q => !q.quality.toUpperCase().includes('6CH') && !q.url.toUpperCase().includes('6CH')) || qualities[0];
+  // Prioritize MP4/HLS on iOS (Safari does not support MKV), and stereo 2CH elsewhere
+  const preferred = isIosDevice()
+    ? (qualities.find(q => /\.(mp4|m4v|m3u8)(\?|$)/i.test(q.url || '') && !q.quality.toUpperCase().includes('6CH'))
+      || qualities.find(q => /\.(mp4|m4v|m3u8)(\?|$)/i.test(q.url || ''))
+      || qualities.find(q => !q.quality.toUpperCase().includes('6CH') && !q.url.toUpperCase().includes('6CH'))
+      || qualities[0])
+    : (qualities.find(q => !q.quality.toUpperCase().includes('6CH') && !q.url.toUpperCase().includes('6CH')) || qualities[0]);
   const heroPlayBtn = document.getElementById('btnPlayHero');
   if (preferred) {
     const pInfo = formatQualityLabel(preferred.quality, preferred.url);
     heroPlayBtn.onclick = () => playVideo(preferred.url, detail.title, 0, preferred.quality, preferred.subtitle_url || '', pInfo.is6CH);
   }
+}
+
+function isIosDevice() {
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function buildIosVlcUrl(url, subtitleUrl = '') {
+  let u = `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(url)}`;
+  if (subtitleUrl && /^https?:\/\//i.test(subtitleUrl)) {
+    u += `&sub=${encodeURIComponent(subtitleUrl)}`;
+  }
+  return u;
+}
+
+function playCurrentInInfuse() {
+  const url = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || '';
+  if (!url) return;
+  window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(url)}`;
+}
+
+function copyCurrentVideoLink() {
+  const url = remuxState?.origUrl || lastPlayedArgs?.url || activePlaybackMeta?.url || '';
+  if (!url) return;
+  if (window.AndroidBridge?.copyToClipboard) window.AndroidBridge.copyToClipboard(url);
+  else navigator.clipboard?.writeText(url).catch(() => {});
+  if (window.Farsify) Farsify.toast('لینک مستقیم ویدیو کپی شد', 'می‌توانید در VLC یا Infuse جای‌گذاری کنید', 'success', 2400);
 }
 
 function playExternalWithUrl(url, title, subtitleUrl = '') {
@@ -2202,6 +2234,8 @@ function playExternalWithUrl(url, title, subtitleUrl = '') {
   }
   if (window.AndroidBridge?.playExternal) {
     window.AndroidBridge.playExternal(url, title, subtitleUrl);
+  } else if (isIosDevice()) {
+    window.location.href = buildIosVlcUrl(url, subtitleUrl);
   } else {
     window.open(url, '_blank');
   }
@@ -2520,6 +2554,10 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
   const modal = document.getElementById('playerModal');
   const video = document.getElementById('mainVideoPlayer');
   const errOverlay = document.getElementById('playerErrorOverlay');
+  const iosErrRow = document.getElementById('playerErrIosRow');
+  const errVlcLbl = document.getElementById('playerErrVlcLabel');
+  if (iosErrRow) iosErrRow.style.display = isIosDevice() ? 'grid' : 'none';
+  if (errVlcLbl) errVlcLbl.textContent = isIosDevice() ? 'پخش در VLC آیفون' : 'پخش در VLC';
   const slowBtn = document.getElementById('playerSlowVlcBtn');
   const nextEpBtn = document.getElementById('btnPlayerNextEp');
   if (errOverlay) errOverlay.style.display = 'none';
@@ -2540,7 +2578,19 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
   autoEnterMobileLandscape();
 
   const upperMeta = `${url} ${activePlaybackMeta.subTitle}`.toUpperCase();
+  const isMkvFile = /\.MKV(\?|$)/i.test(url) || upperMeta.includes('.MKV');
   const isLikelyUnsupportedCodec = upperMeta.includes('X265') || upperMeta.includes('HEVC') || upperMeta.includes('H265') || upperMeta.includes('H.265') || upperMeta.includes('DTS') || upperMeta.includes('AC3') || upperMeta.includes('EAC3');
+
+  // iOS Safari cannot play .mkv natively: immediately show 1-tap VLC / Infuse / Copy Link card
+  if (isIosDevice() && !window.AndroidBridge && isMkvFile) {
+    const titleEl = document.getElementById('playerErrorTitle');
+    const descEl = document.getElementById('playerErrorDesc');
+    if (titleEl) titleEl.textContent = 'آیفون فایل‌های MKV را داخل مرورگر پخش نمی‌کند';
+    if (descEl) descEl.textContent = 'سافاری آیفون فقط فرمت MP4/HLS را مستقیم پخش می‌کند. برای پخش فوری این فایل (با زیرنویس و صدا)، روی «پخش در VLC آیفون» یا «Infuse» بزنید، یا کیفیت MP4 انتخاب کنید.';
+    if (errOverlay) errOverlay.style.display = 'flex';
+    showPlayerControls();
+    return;
+  }
 
   // Reset any previous Windows FFmpeg audio remux state
   remuxState = null;
@@ -2669,13 +2719,18 @@ function playVideo(url, title = 'سینما پلاس', resumeSeconds = 0, subTit
     const titleEl = document.getElementById('playerErrorTitle');
     const descEl = document.getElementById('playerErrorDesc');
     const isCodec = code === 3 || code === 4 || isLikelyUnsupportedCodec || upperMeta.includes('.MKV') || upperMeta.includes('.M3U8');
-    if (titleEl) {
-      titleEl.textContent = isCodec ? 'کدک این ویدیو در پلیر داخلی پشتیبانی نمی‌شود' : 'خطا در اتصال به سرور ویدیو';
-    }
-    if (descEl) {
-      descEl.textContent = isCodec
-        ? 'پلیر داخلی مرورگر کدک‌های H.265/x265، صدای AC3/DTS یا برخی فایل‌های MKV را پخش نمی‌کند؛ روی دکمه VLC بزنید تا فوری پخش شود.'
-        : 'سرور پاسخ نداد یا لینک پخش دچار خطا شد. می‌توانید دوباره تلاش کنید یا با VLC باز کنید.';
+    if (isIosDevice() && !window.AndroidBridge) {
+      if (titleEl) titleEl.textContent = 'این فایل در مرورگر آیفون (Safari) پشتیبانی نمی‌شود';
+      if (descEl) descEl.textContent = 'آیفون فایل‌های MKV یا کدک‌های خاص را مستقیم در سافاری پخش نمی‌کند. با دکمه‌های زیر می‌توانید با یک لمس در اپلیکیشن VLC یا Infuse آیفون پخش کنید (یا لینک را کپی کنید).';
+    } else {
+      if (titleEl) {
+        titleEl.textContent = isCodec ? 'کدک این ویدیو در پلیر داخلی پشتیبانی نمی‌شود' : 'خطا در اتصال به سرور ویدیو';
+      }
+      if (descEl) {
+        descEl.textContent = isCodec
+          ? 'پلیر داخلی مرورگر کدک‌های H.265/x265، صدای AC3/DTS یا برخی فایل‌های MKV را پخش نمی‌کند؛ روی دکمه VLC بزنید تا فوری پخش شود.'
+          : 'سرور پاسخ نداد یا لینک پخش دچار خطا شد. می‌توانید دوباره تلاش کنید یا با VLC باز کنید.';
+      }
     }
     if (errOverlay) errOverlay.style.display = 'flex';
     showPlayerControls();
@@ -3091,41 +3146,45 @@ function resetControlsTimeout() {
   }
 })();
 
+function syncCssLandscapeViewport() {
+  const modal = document.getElementById('playerModal');
+  if (!modal) return;
+  const vv = window.visualViewport;
+  const w = Math.round(vv ? vv.width : window.innerWidth);
+  const h = Math.round(vv ? vv.height : window.innerHeight);
+  modal.style.setProperty('--cp-vw', w + 'px');
+  modal.style.setProperty('--cp-vh', h + 'px');
+}
+
+window.addEventListener('resize', syncCssLandscapeViewport, { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(syncCssLandscapeViewport, 150), { passive: true });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncCssLandscapeViewport, { passive: true });
+}
+
 function autoEnterMobileLandscape() {
+  syncCssLandscapeViewport();
   const modal = document.getElementById('playerModal');
   if (!modal || window.AndroidBridge) return;
+  // On iOS Safari, NEVER force CSS 90deg rotation automatically on open — use native
+  // Safari fullscreen (video.webkitEnterFullscreen) or let user tap Rotate/Fullscreen cleanly!
+  if (isIosDevice()) return;
   const isTouchMobile = window.innerWidth <= 920 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
   if (!isTouchMobile) return;
-  // On portrait mobile browsers/PWA, auto-enter landscape fullscreen (or CSS 90° landscape fallback)
   try {
     const reqFs = modal.requestFullscreen || modal.webkitRequestFullscreen;
     if (typeof reqFs === 'function') {
       Promise.resolve(reqFs.call(modal)).then(() => {
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
-          screen.orientation.lock('landscape').catch(() => {
-            if (window.innerHeight > window.innerWidth) {
-              modal.classList.add('is-css-landscape');
-              document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
-            }
-          });
-        } else if (window.innerHeight > window.innerWidth) {
-          modal.classList.add('is-css-landscape');
-          document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+          screen.orientation.lock('landscape').catch(() => {});
         }
-      }).catch(() => {
-        if (window.innerHeight > window.innerWidth) {
-          modal.classList.add('is-css-landscape');
-          document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
-        }
-      });
-    } else if (window.innerHeight > window.innerWidth) {
-      modal.classList.add('is-css-landscape');
-      document.getElementById('btnPlayerRotate')?.classList.add('is-rotated');
+      }).catch(() => {});
     }
   } catch (e) {}
 }
 
 function togglePlayerRotate() {
+  syncCssLandscapeViewport();
   const modal = document.getElementById('playerModal');
   const btn = document.getElementById('btnPlayerRotate');
   if (!modal) return;
@@ -3135,15 +3194,8 @@ function togglePlayerRotate() {
   }
   const willRotate = !modal.classList.contains('is-css-landscape');
   if (willRotate) {
-    if (screen.orientation && typeof screen.orientation.lock === 'function' && document.fullscreenElement) {
-      screen.orientation.lock('landscape').catch(() => {
-        modal.classList.add('is-css-landscape');
-        if (btn) btn.classList.add('is-rotated');
-      });
-    } else {
-      modal.classList.add('is-css-landscape');
-      if (btn) btn.classList.add('is-rotated');
-    }
+    modal.classList.add('is-css-landscape');
+    if (btn) btn.classList.add('is-rotated');
   } else {
     modal.classList.remove('is-css-landscape');
     if (btn) btn.classList.remove('is-rotated');
@@ -3153,12 +3205,32 @@ function togglePlayerRotate() {
 }
 
 function toggleFullscreenMode() {
+  syncCssLandscapeViewport();
   if (window.AndroidBridge?.toggleFullscreen) {
     window.AndroidBridge.toggleFullscreen();
     return;
   }
   const modal = document.getElementById('playerModal');
   const v = document.getElementById('mainVideoPlayer');
+
+  // iOS Safari: native Apple AVPlayer fullscreen (true fullscreen + smooth auto-rotation + AirPlay)
+  if (isIosDevice() && v && typeof v.webkitEnterFullscreen === 'function') {
+    modal?.classList.remove('is-css-landscape');
+    document.getElementById('btnPlayerRotate')?.classList.remove('is-rotated');
+    try {
+      if (v.webkitDisplayingFullscreen && typeof v.webkitExitFullscreen === 'function') {
+        v.webkitExitFullscreen();
+      } else {
+        v.webkitEnterFullscreen();
+      }
+      return;
+    } catch (e) {
+      // If metadata isn't ready yet, rotate cleanly using pixel-exact visualViewport CSS
+      togglePlayerRotate();
+      return;
+    }
+  }
+
   const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
   if (fsEl) {
     try { screen.orientation?.unlock?.(); } catch (e) {}
@@ -3167,7 +3239,6 @@ function toggleFullscreenMode() {
     document.getElementById('btnPlayerRotate')?.classList.remove('is-rotated');
     return;
   }
-  // iOS Safari supports native rotating fullscreen ONLY via video.webkitEnterFullscreen()
   const reqFs = modal?.requestFullscreen || modal?.webkitRequestFullscreen;
   if (typeof reqFs === 'function') {
     Promise.resolve(reqFs.call(modal)).then(() => {
@@ -3176,13 +3247,8 @@ function toggleFullscreenMode() {
       }
       modal.classList.remove('is-css-landscape');
     }).catch(() => {
-      if (v && typeof v.webkitEnterFullscreen === 'function') {
-        try { v.webkitEnterFullscreen(); return; } catch (e) {}
-      }
       togglePlayerRotate();
     });
-  } else if (v && typeof v.webkitEnterFullscreen === 'function') {
-    try { v.webkitEnterFullscreen(); } catch (e) { togglePlayerRotate(); }
   } else {
     togglePlayerRotate();
   }
@@ -3553,11 +3619,16 @@ function togglePlayerSpeed() {
 
 function playCurrentInVlc() {
   const video = document.getElementById('mainVideoPlayer');
-  const url = lastPlayedArgs?.url || video.src;
+  const url = remuxState?.origUrl || lastPlayedArgs?.url || video.src;
   const title = lastPlayedArgs?.title || document.getElementById('playerTitle').textContent;
   const sub = lastPlayedArgs?.subtitleUrl || currentDetailItem?.qualities?.[0]?.subtitle_url || '';
-  if (url && window.AndroidBridge?.playExternal) {
+  if (!url) return;
+  if (window.AndroidBridge?.playExternal) {
     window.AndroidBridge.playExternal(url, title, sub);
+  } else if (isIosDevice()) {
+    window.location.href = buildIosVlcUrl(url, sub);
+  } else {
+    window.open(url, '_blank');
   }
 }
 

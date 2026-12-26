@@ -358,7 +358,7 @@
             </div>
             <div>
               <div class="app-title-large">سینما پلاس پرو</div>
-              <div class="app-ver-tag">نسخه ۲.۲۱.۰ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
+              <div class="app-ver-tag">نسخه ۲.۲۱.۱ • رابط کاربری <bdi>Farsify</bdi> • ۷ موتور سینمایی</div>
             </div>
           </div>
           <div class="settings-desc">
@@ -835,8 +835,12 @@
           <button class="player-err-btn" onclick="retryCurrentVideo()">تلاش مجدد</button>
           <button class="player-err-btn player-err-btn--vlc" onclick="playCurrentInVlc()">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.2 3.5h3.6l3.4 13.5H6.8L10.2 3.5Z"/><path d="M8.9 8.5h6.2M7.7 13h8.6"/><path d="M4 20h16a1 1 0 0 0 .9-1.4L19.5 17h-15l-1.4 1.6A1 1 0 0 0 4 20Z"/></svg>
-            <span>پخش در VLC</span>
+            <span id="playerErrVlcLabel">پخش در VLC</span>
           </button>
+        </div>
+        <div class="player-error-ios-row" id="playerErrIosRow" style="display:none;">
+          <button class="player-err-btn" onclick="playCurrentInInfuse()">پخش در Infuse</button>
+          <button class="player-err-btn" onclick="copyCurrentVideoLink()">کپی لینک ویدیو</button>
         </div>
       </div>
     </div>
